@@ -1,0 +1,803 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::               (v3.2.10)
+
+22:52:35 INFO  c.c.t.CampusTradeApplication - Starting CampusTradeApplication v1.0.0 using Java 17.0.12 with PID 39828 (D:\学习\大三上\专业综合设计\系统开发\backend\target\campus-trade-backend-1.0.0.jar started by 35220 in D:\学习\大三上\专业综合设计\系统开发\backend)
+22:52:35 INFO  c.c.t.CampusTradeApplication - No active profile set, falling back to 1 default profile: "default"
+22:52:37 INFO  o.a.c.c.StandardService - Starting service [Tomcat]
+22:52:37 INFO  o.a.c.c.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.30]
+22:52:37 INFO  o.a.c.c.C.[.[.[/] - Initializing Spring embedded WebApplicationContext
+Logging initialized using 'class org.apache.ibatis.logging.stdout.StdOutImpl' adapter.
+Get /192.168.109.41 network interface 
+Get network interface info: name:wlan1 (MediaTek Wi-Fi 6 MT7921 Wireless LAN Card)
+Initialization Sequence datacenterId:12 workerId:23
+22:52:39 INFO  c.c.t.CampusTradeApplication - Started CampusTradeApplication in 3.968 seconds (process running for 4.476)
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@451e2fa9] was not registered for synchronization because synchronization is not active
+22:52:39 INFO  c.z.h.HikariDataSource - HikariPool-1 - Starting...
+22:52:39 INFO  c.z.h.p.HikariPool - HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@35e2b89f
+22:52:39 INFO  c.z.h.HikariDataSource - HikariPool-1 - Start completed.
+JDBC Connection [HikariProxyConnection@200452658 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT COUNT( * ) AS total FROM t_user
+==> Parameters: 
+<==    Columns: total
+<==        Row: 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@451e2fa9]
+22:52:39 INFO  c.c.t.c.DataSeeder - 开始初始化演示数据…
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3ee6dc82] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@199676456 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_user ( student_no, nickname, phone, password_hash, role, credit_score, credit_level, auth_status, status ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 10000000(String), 平台管理员(String), 13800000000(String), $2a$10$XGGtbefTDgVikTCHNofNTuxvIGs63Pc5eSQK8h8qeIl6yKLkD.w2m(String), 9(Integer), 120(Integer), 1(Integer), 2(Integer), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3ee6dc82]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@48c5698] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1542221 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_user ( student_no, nickname, phone, password_hash, role, credit_score, credit_level, auth_status, status ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 20210001(String), 陈同学(String), 13800000001(String), $2a$10$wIt9Nhr8wUDgFME9ri04Y.yIpD2dniCHNslcOfajHipw.tBkhf29S(String), 2(Integer), 100(Integer), 1(Integer), 2(Integer), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@48c5698]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6aad919c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1455696228 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_user ( student_no, nickname, phone, password_hash, role, credit_score, credit_level, auth_status, status ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 20210002(String), 李同学(String), 13800000002(String), $2a$10$b0LkyLugaXWyCyLirQsPF./cu75tU8dZRqowDhDhviKDk7Xdntlf.(String), 2(Integer), 100(Integer), 1(Integer), 2(Integer), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6aad919c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@322b09da] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1171491314 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_user ( student_no, nickname, phone, password_hash, role, credit_score, credit_level, auth_status, status ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 20210004(String), 赵同学(String), 13800000004(String), $2a$10$qX1Pp0BLbXvjiIq.sA3zQuhGu7Z57OlYw560t5xpksLtAEIV5De2m(String), 2(Integer), 100(Integer), 1(Integer), 0(Integer), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@322b09da]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@60a01cb] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1325077489 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_user ( student_no, nickname, phone, password_hash, role, credit_score, credit_level, auth_status, status ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 20210003(String), 王同学(String), 13800000003(String), $2a$10$Wz8jIKMxwYrmERT.a8WkkO0IVfGcqIonkQwpWMQNqUWB7kQ3KmQe6(String), 1(Integer), 100(Integer), 1(Integer), 2(Integer), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@60a01cb]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@56835f2f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1089579669 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_realname_auth ( user_id, student_no, real_name, card_image_url, status, auditor_id, audited_at ) VALUES ( ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 10000000(String), 洪老师(String), /uploads/idcard-demo.svg(String), 1(Integer), 1(Long), 2026-11-09T22:52:40.107285200(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@56835f2f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@bd4ee01] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@133775180 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_realname_auth ( user_id, student_no, real_name, card_image_url, status, auditor_id, audited_at ) VALUES ( ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 2(Long), 20210001(String), 陈(String), /uploads/idcard-demo.svg(String), 1(Integer), 1(Long), 2026-11-09T22:52:40.117069400(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@bd4ee01]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@69e2fe3b] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@665829140 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_realname_auth ( user_id, student_no, real_name, card_image_url, status, auditor_id, audited_at ) VALUES ( ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 3(Long), 20210002(String), 李(String), /uploads/idcard-demo.svg(String), 1(Integer), 1(Long), 2026-11-09T22:52:40.120330600(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@69e2fe3b]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@22c8ee48] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2017833498 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_realname_auth ( user_id, student_no, real_name, card_image_url, status, auditor_id, audited_at ) VALUES ( ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 5(Long), 20210003(String), 王(String), /uploads/idcard-demo.svg(String), 1(Integer), 1(Long), 2026-11-09T22:52:40.123338700(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@22c8ee48]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@467ef400] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@335436727 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_realname_auth ( user_id, student_no, real_name, card_image_url, status ) VALUES ( ?, ?, ?, ?, ? )
+==> Parameters: 4(Long), 20210004(String), 赵晓明(String), /uploads/idcard-demo.svg(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@467ef400]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3ef2b8e5] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1226378966 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 2(Long), 11(Long), 高等数学（第七版）上下册(String), 大一高数教材，笔记工整，无破损，两本一起出。(String), 18.00(BigDecimal), 2(Integer), 2(Integer), 48(Integer), 2026-11-04T22:52:40.133529300(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3ef2b8e5]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2b7774d5] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2099793685 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 1(Long), /uploads/math.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2b7774d5]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@33a47707] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1485169201 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 教材(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@33a47707]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2c0798bd] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@3027538 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 教材(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2c0798bd]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1a10c47e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1486277532 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 1(Long), 1(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1a10c47e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@29c1249a] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1542155234 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 高数(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@29c1249a]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1182d1df] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@835175041 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 高数(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1182d1df]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4b544732] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@889961821 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 1(Long), 2(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4b544732]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1186374c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1120687200 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 大一(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1186374c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@20820df0] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@10380027 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 大一(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@20820df0]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@731db93f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@6788125 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 1(Long), 3(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@731db93f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7114e780] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1307525827 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 2(Long), 12(Long), 数据结构与算法分析（C 语言版）(String), 信管专业课教材，重点章节有标注，含课后习题答案手抄本。(String), 25.00(BigDecimal), 3(Integer), 2(Integer), 107(Integer), 2026-11-09T22:52:40.201265300(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7114e780]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@38d525aa] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@261849385 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 2(Long), /uploads/book-ds.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@38d525aa]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@55fb36de] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@104494977 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 专业课(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@55fb36de]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@22686ddb] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@774501006 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 专业课(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@22686ddb]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5353dd09] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@839907439 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 2(Long), 4(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5353dd09]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@45b96e4c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@137902612 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 数据结构(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@45b96e4c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@395a573c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@933205333 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 数据结构(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@395a573c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@166ce247] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1569908962 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 2(Long), 5(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@166ce247]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7dd45c93] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@927690291 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 2(Long), 23(Long), 索尼 WH-1000XM4 头戴降噪耳机(String), 自用一年，功能正常，耳罩有轻微使用痕迹，附原装收纳盒。(String), 780.00(BigDecimal), 2(Integer), 2(Integer), 111(Integer), 2026-10-31T22:52:40.223178700(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7dd45c93]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@cd5ff55] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1610818058 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 3(Long), /uploads/headphone.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@cd5ff55]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3688baab] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1477964234 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 耳机(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3688baab]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@726a8729] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@435875276 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 耳机(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@726a8729]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@266da047] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1531532466 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 3(Long), 6(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@266da047]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@18dd7767] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@153115658 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 降噪(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@18dd7767]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2f1f9515] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1552595422 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 降噪(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2f1f9515]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7d1f3fe9] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1959931357 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 3(Long), 7(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7d1f3fe9]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5fd18419] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@982054651 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 索尼(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5fd18419]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@26a45089] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@689208338 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 索尼(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@26a45089]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7ab33ca8] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1663485420 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 3(Long), 8(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7ab33ca8]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@59baf2c7] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@216421817 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 3(Long), 21(Long), iPad 第 9 代 64G WiFi 版(String), 毕业出，外观九成新，送保护壳和钢化膜，可当面验机。(String), 1350.00(BigDecimal), 2(Integer), 2(Integer), 123(Integer), 2026-11-03T22:52:40.255059500(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@59baf2c7]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@59933644] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1743186770 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 4(Long), /uploads/ipad.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@59933644]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1a345298] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1255708407 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 平板(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1a345298]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7d61468c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1165585194 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 平板(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7d61468c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3c488b34] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@853972908 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 4(Long), 9(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3c488b34]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5c76fce4] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1521179441 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: iPad(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5c76fce4]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@eded048] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1705282731 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: iPad(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@eded048]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@fcd0e8d] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1313671691 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 4(Long), 10(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@fcd0e8d]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@44abdb1f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1645251795 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 3(Long), 31(Long), 宿舍小冰箱 海尔 50L(String), 宿舍自用一学年，制冷正常，声音小，毕业带不走低价出。(String), 260.00(BigDecimal), 3(Integer), 2(Integer), 126(Integer), 2026-11-08T22:52:40.276390500(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@44abdb1f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6d420cdd] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@198341554 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 5(Long), /uploads/fridge.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6d420cdd]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@28dd81ad] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@805976295 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 宿舍电器(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@28dd81ad]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2bb0e277] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1864683077 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 宿舍电器(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2bb0e277]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2cea921a] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1702180644 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 5(Long), 11(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2cea921a]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@78545d40] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@877959545 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 冰箱(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@78545d40]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2707c790] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2112036973 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 冰箱(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2707c790]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@32b112a1] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1446362322 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 5(Long), 12(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@32b112a1]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@56b9d43f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1495931010 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 3(Long), 41(Long), 李宁羽毛球拍 双拍套装(String), 打了没几次，线还很紧，送 3 个球。(String), 95.00(BigDecimal), 2(Integer), 2(Integer), 117(Integer), 2026-11-02T22:52:40.296297300(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@56b9d43f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@30c01c37] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1487559828 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 6(Long), /uploads/badminton.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@30c01c37]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4b508371] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1091844211 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 羽毛球(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4b508371]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@8bc0696] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1194870779 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 羽毛球(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@8bc0696]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@467af68c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1131963943 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 6(Long), 13(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@467af68c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@74b97416] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1953529336 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 运动(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@74b97416]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@606d6d2c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@775739186 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 运动(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@606d6d2c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@21b744ec] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1769640623 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 6(Long), 14(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@21b744ec]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@d3cce46] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@820959908 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 2(Long), 43(Long), 捷安特 ATX 山地车(String), 车况良好，刚换过刹车皮，带锁。仅限校内交易。(String), 520.00(BigDecimal), 3(Integer), 2(Integer), 34(Integer), 2026-11-05T22:52:40.318969500(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@d3cce46]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@144ee8a7] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1387473776 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 7(Long), /uploads/bike.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@144ee8a7]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5e51ec2e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@368223295 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 自行车(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5e51ec2e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@43a7203e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@744983675 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 自行车(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@43a7203e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4a9bce99] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1510967269 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 7(Long), 15(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4a9bce99]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3dfe59d7] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1552127607 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 山地车(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3dfe59d7]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@79604abe] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1796366727 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 山地车(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@79604abe]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3e28dc96] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1156260946 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 7(Long), 16(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3e28dc96]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7adae08e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@186456575 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 2(Long), 32(Long), 宿舍折叠收纳箱 三件套(String), 搬宿舍买的，用了两个月，无破损。(String), 35.00(BigDecimal), 2(Integer), 2(Integer), 69(Integer), 2026-11-05T22:52:40.349332900(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7adae08e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@efe49ab] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1320566216 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 8(Long), /uploads/storage.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@efe49ab]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@41d20f06] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1047868041 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 收纳(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@41d20f06]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@38022758] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1777972577 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 收纳(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@38022758]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5d221b20] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2044002136 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 8(Long), 17(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5d221b20]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@59fea5f5] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@126791597 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 宿舍(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@59fea5f5]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@26d028f7] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@170782933 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 宿舍(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@26d028f7]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@ae3c140] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1865233297 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 8(Long), 18(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@ae3c140]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@563172d3] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1350984255 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 3(Long), 13(Long), 考研英语真题解析（2010-2023）(String), 全套，做过一部分，答案单独装订。(String), 42.00(BigDecimal), 3(Integer), 2(Integer), 62(Integer), 2026-11-04T22:52:40.373469900(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@563172d3]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5d84e363] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1055974774 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 9(Long), /uploads/kaoyan.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5d84e363]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2bf3ec4] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@995991728 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 考研(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2bf3ec4]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6c6379c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2113171614 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 考研(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6c6379c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@559fd5ec] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@196161345 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 9(Long), 19(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@559fd5ec]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2a120c88] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@677115308 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 英语(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2a120c88]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7ab2ba47] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1090424789 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 英语(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7ab2ba47]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@202f054f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@337360568 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 9(Long), 20(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@202f054f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4ccdacf5] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@95055266 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 3(Long), 62(Long), 辉柏嘉 48 色水溶彩铅(String), 画过几次，笔都是完整的，附削笔器。(String), 68.00(BigDecimal), 2(Integer), 2(Integer), 71(Integer), 2026-11-02T22:52:40.396551900(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4ccdacf5]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@329b331f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1678413715 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 10(Long), /uploads/pencil.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@329b331f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1f26b992] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@794872818 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 绘画(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1f26b992]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@642c72cf] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1315749361 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 绘画(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@642c72cf]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5dae5a70] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1988556545 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 10(Long), 21(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5dae5a70]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2dc21583] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1824379333 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 彩铅(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2dc21583]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@678586f0] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1524038030 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 彩铅(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@678586f0]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@786ff0ea] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@353922272 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 10(Long), 22(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@786ff0ea]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@72324965] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@614159535 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 2(Long), 53(Long), 耐克运动鞋 42 码(String), 买大了一码，只试穿过一次，几乎全新。(String), 320.00(BigDecimal), 2(Integer), 1(Integer), 112(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@72324965]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@64ec1459] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@447482439 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 11(Long), /uploads/shoes.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@64ec1459]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@63cf578f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@424384387 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 运动鞋(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@63cf578f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4dd1548e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1421545876 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 运动鞋(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4dd1548e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@46c662f2] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1258159119 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 11(Long), 23(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@46c662f2]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@455da438] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1617241368 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 耐克(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@455da438]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3f06ebe0] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@391308380 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 耐克(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3f06ebe0]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@40cf6254] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1086262805 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 11(Long), 24(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@40cf6254]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@297bd171] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@294436333 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item ( seller_id, category_id, title, description, price, condition_level, status, view_count, published_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 3(Long), 33(Long), 洗衣液 2L 未开封(String), 囤多了用不完，未开封。(String), 15.00(BigDecimal), 1(Integer), 4(Integer), 106(Integer), 2026-11-06T22:52:40.435848900(LocalDateTime)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@297bd171]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@f4f843f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2069378030 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_image ( item_id, url, sort_no, cover_flag ) VALUES ( ?, ?, ?, ? )
+==> Parameters: 12(Long), /uploads/detergent.svg(String), 0(Integer), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@f4f843f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@543b0737] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1850116381 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: SELECT tag_id,name,ref_count,created_at FROM t_tag WHERE (name = ?) limit 1
+==> Parameters: 日用品(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@543b0737]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5fde1d64] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1397795607 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_tag ( name, ref_count ) VALUES ( ?, ? )
+==> Parameters: 日用品(String), 1(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5fde1d64]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7757a37f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@554280593 wrapping com.mysql.cj.jdbc.ConnectionImpl@35e2b89f] will not be managed by Spring
+==>  Preparing: INSERT INTO t_item_tag ( item_id, tag_id ) VALUES ( ?, ? )
+==> Parameters: 12(Long), 25(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7757a37f]
+22:52:40 INFO  c.c.t.c.DataSeeder - 演示数据初始化完成：5 个账号，12 件物品（含 1 件待审核 #11）
+22:52:40 INFO  c.c.t.c.DataSeeder - 测试账号：admin/123456（管理员）、20210001/123456（卖家）、20210003/123456（买家）
+
+======================================================
+  校园闲置交易平台 后端已启动
+  接口地址: http://localhost:8080/api
+======================================================
+

@@ -1,0 +1,16 @@
+# 测试专用配置：覆盖主配置中的差异项，其余继承 application.yml
+# 说明：测试连本机 MySQL 的 campus_transactions 库，需先执行 db/01-schema.sql 建表
+campus:
+  seed:
+    # 关掉演示数据播种，测试自建数据，避免污染与依赖
+    enabled: false
+
+mybatis-plus:
+  configuration:
+    # 测试期静默 SQL 日志，失败时再看
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+logging:
+  level:
+    root: warn
+    com.campus.trade: warn

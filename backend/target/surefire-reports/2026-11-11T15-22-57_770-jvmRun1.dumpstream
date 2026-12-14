@@ -1,0 +1,15 @@
+# Created at 2026-11-11T15:22:59.380
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '#'.
+
+# Created at 2026-11-11T15:22:59.404
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '# There is insufficient memory for the Java Runtime Environment to continue.'.
+
+# Created at 2026-11-11T15:22:59.444
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '# Native memory allocation (mmap) failed to map 465567744 bytes for G1 virtual space'.
+
+# Created at 2026-11-11T15:22:59.448
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '# An error report file with more information is saved as:'.
+
+# Created at 2026-11-11T15:22:59.450
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '# D:\ѧϰ\������\רҵ�ۺ����\ϵͳ����\backend\hs_err_pid46512.log'.
+
