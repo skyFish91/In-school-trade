@@ -16,8 +16,8 @@
         <el-menu-item index="/admin/items">
           <el-icon><Goods /></el-icon><span>物品审核</span>
         </el-menu-item>
-        <el-menu-item index="/admin/auths">
-          <el-icon><Postcard /></el-icon><span>实名审核</span>
+        <el-menu-item index="/admin/ai-audits">
+          <el-icon><Cpu /></el-icon><span>AI 审核记录</span>
         </el-menu-item>
         <el-menu-item index="/admin/users">
           <el-icon><User /></el-icon><span>用户管理</span>
@@ -25,17 +25,14 @@
         <el-menu-item index="/admin/orders">
           <el-icon><Tickets /></el-icon><span>订单监控</span>
         </el-menu-item>
-        <el-menu-item index="/admin/pickup">
-          <el-icon><CircleCheck /></el-icon><span>取件核销</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/pickup-monitor">
-          <el-icon><Timer /></el-icon><span>滞留监控</span>
+        <el-menu-item index="/admin/commissions">
+          <el-icon><Money /></el-icon><span>平台抽成</span>
         </el-menu-item>
         <el-menu-item index="/admin/tickets">
           <el-icon><ChatDotSquare /></el-icon><span>工单与举报</span>
         </el-menu-item>
         <el-menu-item index="/admin/dictionary">
-          <el-icon><Collection /></el-icon><span>分类与自提点</span>
+          <el-icon><Collection /></el-icon><span>物品分类</span>
         </el-menu-item>
         <el-menu-item index="/admin/credit-rules">
           <el-icon><Medal /></el-icon><span>信用规则</span>
@@ -69,7 +66,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataLine, Goods, Postcard, User, Tickets, Bell, Back, CircleCheck, Timer, ChatDotSquare, Collection, Medal } from '@element-plus/icons-vue'
+import { DataLine, Goods, Postcard, User, Tickets, Bell, Back, ChatDotSquare, Collection, Medal, Cpu, Money } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 
 const route = useRoute()
@@ -81,13 +78,12 @@ const activeMenu = computed(() => route.path)
 const titles = {
   '/admin/dashboard': '数据看板',
   '/admin/items': '物品审核',
-  '/admin/auths': '实名审核',
+  '/admin/ai-audits': 'AI 审核记录',
   '/admin/users': '用户管理',
   '/admin/orders': '订单监控',
-  '/admin/pickup': '取件核销',
-  '/admin/pickup-monitor': '自提点滞留监控',
+  '/admin/commissions': '平台抽成',
   '/admin/tickets': '工单与举报',
-  '/admin/dictionary': '分类与自提点',
+  '/admin/dictionary': '物品分类',
   '/admin/credit-rules': '信用规则',
   '/admin/announcements': '公告管理'
 }

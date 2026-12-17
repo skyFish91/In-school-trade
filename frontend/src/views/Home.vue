@@ -3,7 +3,7 @@
     <!-- ============ Hero ============ -->
     <section class="hero">
       <div class="hero-canvas">
-        <img class="hero-bg" src="/img/hero-forest.jpg" alt="" />
+        <img class="hero-bg" src="/img/hero-books.jpg" alt="" />
         <div class="hero-veil"></div>
 
         <div class="hero-inner">
@@ -65,10 +65,22 @@
         <div class="bh-left">
           <p class="eyebrow">{{ query.keyword ? 'SEARCH RESULT' : 'BROWSE ALL' }}</p>
           <h2 class="h2">
-            {{ query.keyword ? `「${query.keyword}」的搜索结果` : '今天有什么好东西' }}
+            {{
+              query.rentOnly
+                ? '可租借的闲置，按天用更划算'
+                : query.keyword
+                  ? `「${query.keyword}」的搜索结果`
+                  : '今天有什么好东西'
+            }}
           </h2>
           <p class="bh-sub">
-            {{ query.keyword ? `找到 ${total} 件相关闲置` : `${total} 件闲置正在等待新主人` }}
+            {{
+              query.rentOnly
+                ? `找到 ${total} 件可租借闲置`
+                : query.keyword
+                  ? `找到 ${total} 件相关闲置`
+                  : `${total} 件闲置正在等待新主人`
+            }}
           </p>
         </div>
         <div class="sort">
@@ -94,6 +106,9 @@
           @click="pickCategory(c.categoryId)"
         >
           {{ c.name }}
+        </button>
+        <button class="cat cat-rent" :class="{ on: query.rentOnly }" @click="toggleRent">
+          <el-icon><Timer /></el-icon> 可租借
         </button>
       </div>
 
@@ -167,27 +182,41 @@
       </div>
     </section>
 
-    <!-- ============ 自提网络 & 平台保障 ============ -->
-    <section v-if="points.length" class="network">
+    <!-- ============ 碰头约定 & 平台保障 ============ -->
+    <section class="network">
       <header class="sec-head">
         <div class="sh-left">
-          <p class="eyebrow">PICKUP NETWORK</p>
-          <h2 class="h2">全校 {{ points.length }} 个自提点，取货不用等人</h2>
+          <p class="eyebrow">MEETUP &amp; GUARANTEE</p>
+          <h2 class="h2">碰头地点你们定，当面验货更放心</h2>
         </div>
-        <p class="sec-note">卖家放进柜子后系统生成取件码，买家凭码自取，不必约时间碰面。</p>
+        <p class="sec-note">碰头地点由双方自行约定：校内任意地点都可以，当面验货、当面签收，全程留痕。</p>
       </header>
 
       <div class="net-body">
         <div class="net-points">
-          <div v-for="p in points" :key="p.pointId" class="point-row">
-            <span class="pr-badge">{{ p.building ? p.building.slice(0, 1) : '点' }}</span>
+          <div class="point-row">
+            <span class="pr-badge">约</span>
             <div class="pr-main">
-              <div class="pr-name">{{ p.name }}</div>
-              <div class="pr-meta">{{ p.building }} · 开放 {{ p.openSlots }}</div>
+              <div class="pr-name">地点双方协商</div>
+              <div class="pr-meta">下单时可填约定碰头地点，也可以直接在聊天里商量</div>
             </div>
-            <span class="pr-tag" :class="{ off: p.status !== 1 }">
-              {{ p.status === 1 ? '可用' : '暂停' }}
-            </span>
+            <span class="pr-tag">自由</span>
+          </div>
+          <div class="point-row">
+            <span class="pr-badge">验</span>
+            <div class="pr-main">
+              <div class="pr-name">碰头先验货</div>
+              <div class="pr-meta">拿到物品当面检查，满意再签收，不符合可当场拒收</div>
+            </div>
+            <span class="pr-tag">当面</span>
+          </div>
+          <div class="point-row">
+            <span class="pr-badge">码</span>
+            <div class="pr-main">
+              <div class="pr-name">凭码确认交付</div>
+              <div class="pr-meta">取件码只作碰头凭证，买家输入并验货签收后订单才完成</div>
+            </div>
+            <span class="pr-tag">留痕</span>
           </div>
         </div>
 
@@ -208,7 +237,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search, Lock, CircleCheck, ChatLineRound, Clock } from '@element-plus/icons-vue'
+import { Search, Lock, CircleCheck, ChatLineRound, Clock, Timer } from '@element-plus/icons-vue'
 import { api } from '../api'
 import ItemCard from './ItemCard.vue'
 
@@ -223,21 +252,20 @@ const categories = ref([])
 const announcements = ref([])
 const stats = ref({})
 const demands = ref([])
-const points = ref([])
 const heroKeyword = ref(route.query.keyword || '')
 
 const flowSteps = [
   { title: '浏览与议价', desc: '按分类逛，或在站内直接砍价，价格谈拢再下单。' },
   { title: '下单预锁', desc: '下单即锁定物品，卖家无法再卖给别人，避免一物二卖。' },
-  { title: '投放自提点', desc: '卖家把东西放进约定的自提点柜格，拍一张现场照留证。' },
-  { title: '取件码核销', desc: '买家凭 6 位取件码取货，核销后互评，信用分同步更新。' }
+  { title: '当面交付', desc: '买卖双方约定时间地点碰头，卖家当面交付物品，拍一张现场照留证。' },
+  { title: '验货签收', desc: '买家当面验货，凭 6 位取件码确认签收，互评后信用分同步更新。' }
 ]
 
 const guards = [
   { icon: Lock, title: '平台内成交流转', desc: '订单、取件码、互评全部留痕，纠纷可查。' },
   { icon: CircleCheck, title: '实名与信用双约束', desc: '实名通过才能发布，信用分低于阈值会受限。' },
-  { icon: ChatLineRound, title: '工单与举报兜底', desc: '物品与描述不符、超时未投放，都可提工单。' },
-  { icon: Clock, title: '滞留自动监控', desc: '超过约定时间未取，系统提醒双方并进入待处理。' }
+  { icon: ChatLineRound, title: '工单与举报兜底', desc: '物品与描述不符、超时未交付，都可提工单。' },
+  { icon: Clock, title: '超时自动提醒', desc: '超过约定时间未签收，系统提醒双方并进入待处理。' }
 ]
 
 function money(v) {
@@ -250,6 +278,7 @@ const query = reactive({
   categoryId: null,
   keyword: '',
   sort: 'new',
+  rentOnly: false,
   page: 1,
   size: 12
 })
@@ -258,7 +287,7 @@ const statCards = computed(() => [
   { value: stats.value.onSale ?? 0, label: '在售闲置', suffix: '件' },
   { value: stats.value.dealCount ?? 0, label: '累计成交', suffix: '单' },
   { value: stats.value.userCount ?? 0, label: '注册同学', suffix: '位' },
-  { value: stats.value.pointCount ?? 0, label: '自提点', suffix: '处' }
+  { value: stats.value.rentCount ?? 0, label: '可租借', suffix: '件' }
 ])
 
 const subCategories = computed(() => {
@@ -280,6 +309,7 @@ async function load() {
       categoryId: query.categoryId,
       keyword: query.keyword || undefined,
       sort: query.sort,
+      rentOnly: query.rentOnly || undefined,
       page: query.page,
       size: query.size
     })
@@ -305,6 +335,13 @@ function pickSort(v) {
 
 function pickCategory(id) {
   query.categoryId = id
+  query.page = 1
+  load()
+}
+
+function toggleRent() {
+  query.rentOnly = !query.rentOnly
+  query.categoryId = null
   query.page = 1
   load()
 }
@@ -351,11 +388,6 @@ onMounted(async () => {
       demands.value = list.filter((d) => d.status === 0).slice(0, 3)
     })
     .catch(() => {})
-  api.pickupPoints()
-    .then((r) => {
-      points.value = (r.data || []).slice(0, 4)
-    })
-    .catch(() => {})
   load()
 })
 </script>
@@ -385,25 +417,26 @@ onMounted(async () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 46%;
-  filter: saturate(0.94) contrast(1.02) brightness(0.97);
+  object-position: center 42%;
+  filter: saturate(1.04) contrast(1.02) brightness(1.02);
 }
 
-/* 森林绿罩：左侧整片压深托住白字，向右渐透露出照片，底部再压一层收住画面 */
+/* 森林绿罩：左侧压深托住白字，向右渐透露出暖光书堆，底部轻压一层收住画面 */
 .hero-veil {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(
       90deg,
-      #173a2c 0%,
-      #1a3f30 30%,
-      rgba(25, 61, 46, 0.9) 43%,
-      rgba(23, 56, 42, 0.5) 60%,
-      rgba(19, 47, 36, 0.18) 78%,
-      rgba(16, 41, 31, 0.32) 100%
+      #16352a 0%,
+      #1a3e30 22%,
+      rgba(24, 60, 46, 0.9) 36%,
+      rgba(22, 55, 42, 0.52) 50%,
+      rgba(20, 50, 38, 0.14) 64%,
+      rgba(18, 45, 34, 0) 78%,
+      rgba(16, 41, 31, 0.06) 100%
     ),
-    linear-gradient(180deg, rgba(14, 36, 28, 0.3) 0%, rgba(14, 36, 28, 0) 42%, rgba(10, 29, 22, 0.5) 100%);
+    linear-gradient(180deg, rgba(14, 36, 28, 0.14) 0%, rgba(14, 36, 28, 0) 40%, rgba(10, 29, 22, 0.3) 100%);
 }
 
 .hero-inner {
@@ -672,6 +705,28 @@ onMounted(async () => {
   border-color: var(--glaze-dark);
   color: #fffdf8;
   font-weight: 600;
+}
+
+.cat-rent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--gold);
+  color: var(--gold-deep);
+  background: var(--gold-soft);
+  font-weight: 600;
+}
+
+.cat-rent:hover {
+  color: #fffdf8;
+  border-color: var(--gold-deep);
+  background: var(--gold-deep);
+}
+
+.cat-rent.on {
+  background: var(--gold-deep);
+  border-color: var(--gold-deep);
+  color: #fffdf8;
 }
 
 .subcats {
@@ -965,7 +1020,7 @@ onMounted(async () => {
   color: var(--ink-3);
 }
 
-/* ---------------- 自提网络 ---------------- */
+/* ---------------- 面交网络 ---------------- */
 .network {
   margin-top: 64px;
 }

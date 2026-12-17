@@ -45,6 +45,15 @@
           </el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="AI 初筛" width="140">
+        <template #default="{ row }">
+          <template v-if="row.aiAuditStatus">
+            <el-tag :type="aiTag(row.aiAuditStatus)" size="small" effect="plain">{{ aiText(row.aiAuditStatus) }}</el-tag>
+            <span class="ai-score muted">{{ row.aiRiskScore ?? 0 }} 分</span>
+          </template>
+          <span v-else class="muted">未审</span>
+        </template>
+      </el-table-column>
       <el-table-column label="提交时间" width="150">
         <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
       </el-table-column>
@@ -91,6 +100,13 @@
           <div class="dw-label">物品描述</div>
           <p class="dw-text">{{ current.description || '无' }}</p>
         </div>
+        <div v-if="current.aiAuditStatus" class="dw-block">
+          <div class="dw-label">AI 合规审核（风险分 {{ current.aiRiskScore ?? 0 }}）</div>
+          <p class="dw-text">
+            <b>{{ aiText(current.aiAuditStatus) }}</b><br />
+            {{ current.aiAuditReason || '-' }}
+          </p>
+        </div>
         <div v-if="current.status === 1" class="dw-actions">
           <el-button type="success" @click="doAudit(current, 2)">审核通过</el-button>
           <el-button type="danger" plain @click="doAudit(current, 6)">驳回</el-button>
@@ -127,6 +143,12 @@ function statusTag(s) {
 }
 function condText(c) {
   return condMap[c] || '-'
+}
+function aiText(s) {
+  return { 1: 'AI 通过', 2: 'AI 驳回', 3: '转人工复核' }[s] || '未审'
+}
+function aiTag(s) {
+  return { 1: 'success', 2: 'danger', 3: 'warning' }[s] || 'info'
 }
 function formatTime(t) {
   return t ? String(t).replace('T', ' ').slice(0, 16) : '-'
@@ -279,5 +301,10 @@ onMounted(load)
 .dw-actions {
   display: flex;
   gap: 10px;
+}
+
+.ai-score {
+  margin-left: 6px;
+  font-size: 12px;
 }
 </style>

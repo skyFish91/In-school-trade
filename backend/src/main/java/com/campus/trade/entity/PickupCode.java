@@ -35,6 +35,12 @@ public class PickupCode {
     /** 核销时间 */
     private LocalDateTime usedAt;
 
+    /** 核销操作人 */
+    private Long usedBy;
+
+    /** 核销方式：1 历史买家自助验货签收 2 卖家输码确认完成（原管理员核销已停用） */
+    private Integer usedWay;
+
     /** 创建时间 */
     private LocalDateTime createdAt;
 

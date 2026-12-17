@@ -24,10 +24,11 @@ public class ItemController {
     public Result<PageResult<ItemVO>> list(@RequestParam(required = false) Long categoryId,
                                            @RequestParam(required = false) String keyword,
                                            @RequestParam(required = false) String sort,
+                                           @RequestParam(required = false) Boolean rentOnly,
                                            @RequestParam(defaultValue = "1") long page,
                                            @RequestParam(defaultValue = "10") long size) {
         long s = Math.min(Math.max(size, 1), 50);
-        return Result.ok(itemService.listPublic(categoryId, keyword, sort, Math.max(page, 1), s, UserContext.uid()));
+        return Result.ok(itemService.listPublic(categoryId, keyword, sort, rentOnly, Math.max(page, 1), s, UserContext.uid()));
     }
 
     @GetMapping("/{id}")
@@ -37,14 +38,12 @@ public class ItemController {
 
     @PostMapping
     public Result<Map<String, Object>> create(@Valid @RequestBody ItemDto.SaveReq req) {
-        Long id = itemService.create(UserContext.requireUid(), req);
-        return Result.ok(Map.of("itemId", id));
+        return Result.ok(itemService.create(UserContext.requireUid(), req));
     }
 
     @PutMapping("/{id}")
-    public Result<Void> update(@PathVariable Long id, @Valid @RequestBody ItemDto.SaveReq req) {
-        itemService.update(UserContext.requireUid(), id, req);
-        return Result.ok();
+    public Result<Map<String, Object>> update(@PathVariable Long id, @Valid @RequestBody ItemDto.SaveReq req) {
+        return Result.ok(itemService.update(UserContext.requireUid(), id, req));
     }
 
     @PutMapping("/{id}/status")

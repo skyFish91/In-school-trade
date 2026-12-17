@@ -5,8 +5,10 @@
         <el-radio-button :value="undefined">全部</el-radio-button>
         <el-radio-button :value="0">待确认</el-radio-button>
         <el-radio-button :value="1">已预定</el-radio-button>
-        <el-radio-button :value="2">待取件</el-radio-button>
+        <el-radio-button :value="2">待收货</el-radio-button>
         <el-radio-button :value="3">已完成</el-radio-button>
+        <el-radio-button :value="6">租借中</el-radio-button>
+        <el-radio-button :value="7">待归还确认</el-radio-button>
         <el-radio-button :value="4">已取消</el-radio-button>
       </el-radio-group>
       <span class="muted hint">共 {{ total }} 条订单</span>
@@ -24,6 +26,11 @@
       <el-table-column label="金额" width="100">
         <template #default="{ row }">
           <span class="price">{{ Number(row.amount).toFixed(2) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="平台服务费" width="110">
+        <template #default="{ row }">
+          <span>{{ Number(row.commissionAmount || 0).toFixed(2) }}</span>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="120">
@@ -61,7 +68,7 @@ const size = 10
 const status = ref(undefined)
 
 function statusTag(s) {
-  return { 0: 'warning', 1: 'info', 2: 'primary', 3: 'success', 4: 'info', 5: 'danger' }[s] || 'info'
+  return { 0: 'warning', 1: 'info', 2: 'primary', 3: 'success', 4: 'info', 5: 'danger', 6: 'primary', 7: 'warning' }[s] || 'info'
 }
 
 function formatTime(t) {

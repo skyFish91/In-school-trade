@@ -27,6 +27,7 @@ public class SwapService {
     private final UserMapper userMapper;
     private final OrderService orderService;
     private final NotificationService notificationService;
+    private final CreditService creditService;
 
     @Transactional
     public Map<String, Object> create(Long uid, Long wantItemId, Long giveItemId, BigDecimal priceDiff, String remark) {
@@ -34,6 +35,8 @@ public class SwapService {
         Item give = itemMapper.selectById(giveItemId);
         if (want == null) throw BizException.notFound("想换的物品不存在");
         if (give == null) throw BizException.notFound("用于交换的物品不存在");
+        // 信用分受限（< 60）时禁止发起换物
+        creditService.assertNotRestricted(userMapper.selectById(uid), "发起换物");
         if (!give.getSellerId().equals(uid)) throw BizException.param("只能用自己的物品参与交换");
         if (want.getSellerId().equals(uid)) throw BizException.param("不能与自己换物");
         if (want.getStatus() != ItemService.ON_SALE) throw new BizException("想换的物品已不在售");

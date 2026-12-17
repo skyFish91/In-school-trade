@@ -31,6 +31,7 @@ public class DemandService {
     private final UserMapper userMapper;
     private final ItemMapper itemMapper;
     private final NotificationService notificationService;
+    private final CreditService creditService;
 
     @Transactional
     public Map<String, Object> create(Long uid, Map<String, Object> body) {
@@ -41,6 +42,8 @@ public class DemandService {
         if (min != null && max != null && min.compareTo(max) > 0) {
             throw BizException.param("预算下限不能大于上限");
         }
+        // 信用分受限（< 60）时禁止发布求购
+        creditService.assertNotRestricted(userMapper.selectById(uid), "发布求购");
         Demand d = new Demand();
         d.setBuyerId(uid);
         d.setCategoryId(body.get("categoryId") == null ? null : Long.valueOf(str(body.get("categoryId"))));

@@ -26,6 +26,15 @@ public class DeliveryRecord {
     /** 现场照片 OSS 地址 */
     private String photoUrl;
 
+    /** 封条编号（一次性防拆封条） */
+    private String sealNo;
+
+    /** 投放凭证多图（JSON 数组） */
+    private String photos;
+
+    /** 卖家承诺物品与描述一致且无破损：0 否 1 是 */
+    private Integer conditionDeclare;
+
     /** 照片水印时间 */
     private LocalDateTime watermarkTime;
 

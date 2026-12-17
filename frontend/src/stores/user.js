@@ -8,7 +8,6 @@ export const useUserStore = defineStore('user', () => {
 
   const isLogin = computed(() => !!token.value)
   const isAdmin = computed(() => user.value?.role === 9)
-  const isSeller = computed(() => user.value?.role === 2)
   const nickname = computed(() => user.value?.nickname || '')
 
   function persist(t, u) {
@@ -56,5 +55,5 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('ct_user')
   }
 
-  return { token, user, isLogin, isAdmin, isSeller, nickname, login, register, refresh, logout }
+  return { token, user, isLogin, isAdmin, nickname, login, register, refresh, logout }
 })

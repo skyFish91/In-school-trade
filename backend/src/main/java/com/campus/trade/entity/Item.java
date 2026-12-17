@@ -45,6 +45,27 @@ public class Item {
     /** 上架时间 */
     private LocalDateTime publishedAt;
 
+    /** AI 审核结果：0 未审 1 通过 2 驳回 3 转人工复核 */
+    private Integer aiAuditStatus;
+
+    /** AI 风险分 0-100 */
+    private Integer aiRiskScore;
+
+    /** AI 审核说明 / 驳回原因 */
+    private String aiAuditReason;
+
+    /** AI 审核时间 */
+    private LocalDateTime aiAuditAt;
+
+    /** 是否支持租借：0 否 1 是 */
+    private Integer rentEnabled;
+
+    /** 日租金（元/天） */
+    private BigDecimal rentPrice;
+
+    /** 租借押金（元） */
+    private BigDecimal depositAmount;
+
     /** 创建时间 */
     private LocalDateTime createdAt;
 

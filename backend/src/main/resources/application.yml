@@ -12,7 +12,8 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/campus_transactions?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: Hhl123456
+    # 密码可用环境变量 DB_PASSWORD 覆盖；默认值仅供本地演示
+    password: ${DB_PASSWORD:Hhl123456}
     hikari:
       maximum-pool-size: 10
       connection-timeout: 10000
@@ -34,10 +35,29 @@ mybatis-plus:
 # 业务配置
 campus:
   jwt:
-    secret: campus-trade-2026-guangdong-university-of-technology-secret-key
+    # 生产环境用环境变量 JWT_SECRET 覆盖；默认值仅供本地/答辩演示
+    secret: ${JWT_SECRET:campus-trade-2026-guangdong-university-of-technology-secret-key}
     expire-hours: 72
   pickup:
     code-expire-hours: 72
+  # 平台抽成：订单完成时按 成交金额 × rate 收取平台服务费，卖家实收 = 成交金额 - 服务费
+  commission:
+    rate: 0.05
+  # AI 审核：默认走本地规则 + 图像特征引擎；配置大模型后可开启增强（仅用于加严）
+  ai:
+    llm:
+      enabled: false
+      base-url: https://api.deepseek.com/v1
+      api-key: ""
+      model: deepseek-chat
+      timeout-seconds: 12
+  # 实名认证证件照 OCR 内容核验（本地离线 OCR，核对证件照里是否出现填写的姓名/学号）
+  ocr:
+    enabled: true
+    python: ${OCR_PYTHON:}
+    pythonpath: ${OCR_PYTHONPATH:}
+    script: ${OCR_SCRIPT:}
+    timeout-ms: 25000
   seed:
     enabled: true
 

@@ -24,6 +24,7 @@ const routes = [
       { path: 'demands', name: 'demands', component: () => import('../views/Demands.vue') },
       { path: 'credit', name: 'credit', component: () => import('../views/Credit.vue'), meta: { auth: true } },
       { path: 'credit/:id', name: 'userCredit', component: () => import('../views/Credit.vue'), meta: { auth: true } },
+      { path: 'wallet', name: 'wallet', component: () => import('../views/Wallet.vue'), meta: { auth: true } },
       { path: 'tickets', name: 'tickets', component: () => import('../views/Tickets.vue'), meta: { auth: true } }
     ]
   },
@@ -36,11 +37,10 @@ const routes = [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', name: 'adminDashboard', component: () => import('../views/admin/Dashboard.vue') },
       { path: 'items', name: 'adminItems', component: () => import('../views/admin/ItemAudit.vue') },
-      { path: 'auths', name: 'adminAuths', component: () => import('../views/admin/AuthAudit.vue') },
+      { path: 'ai-audits', name: 'adminAiAudits', component: () => import('../views/admin/AiAuditLog.vue') },
       { path: 'users', name: 'adminUsers', component: () => import('../views/admin/Users.vue') },
       { path: 'orders', name: 'adminOrders', component: () => import('../views/admin/Orders.vue') },
-      { path: 'pickup', name: 'adminPickup', component: () => import('../views/admin/PickupVerify.vue') },
-      { path: 'pickup-monitor', name: 'adminPickupMonitor', component: () => import('../views/admin/PickupMonitor.vue') },
+      { path: 'commissions', name: 'adminCommissions', component: () => import('../views/admin/Commissions.vue') },
       { path: 'tickets', name: 'adminTickets', component: () => import('../views/admin/TicketManage.vue') },
       { path: 'dictionary', name: 'adminDictionary', component: () => import('../views/admin/Dictionary.vue') },
       { path: 'credit-rules', name: 'adminCreditRules', component: () => import('../views/admin/CreditRules.vue') },

@@ -1,0 +1,34 @@
+# ---- 本地真实配置（含数据库密码，切勿提交）----
+backend/config/
+
+# ---- 构建产物 / 依赖 ----
+backend/target/
+frontend/dist/
+frontend/node_modules/
+**/*.class
+
+# ---- 离线工具链（Maven/JDK/本地仓库，体积大）----
+_toolchain/
+
+# ---- 临时素材 / 诊断文件 ----
+_incoming/
+_design/
+*.log
+backend-run.log
+_*.py
+_*.java
+_*.class
+_diag.txt
+
+# ---- 系统 / 编辑器 ----
+.DS_Store
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+
+# ---- 临时验证构建目录 ----
+frontend/dist-*/
+
+# ---- 运行期用户上传（含证件照，勿入库） ----
+backend/uploads/*

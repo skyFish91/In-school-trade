@@ -3,7 +3,7 @@
     <div v-if="isOther && data" class="page-head">
       <div>
         <h1 class="page-title">{{ data.nickname }} 的信用档案</h1>
-        <p class="page-desc">来自交易的信用记录，仅用于展示与排序</p>
+        <p class="page-desc">交易、评价与签到都会影响信用分；低于 60 分将限制发布与下单</p>
       </div>
       <el-button @click="$router.back()">返回</el-button>
     </div>
@@ -39,6 +39,35 @@
         </p>
         <p v-else class="next">已是最优等级，继续保持</p>
 
+        <!-- 每日签到：每天 +1 分，连签满 7 天额外 +1 分，达到 100 分后不再加分（仅本人可见） -->
+        <div v-if="!isOther && data.checkin" class="checkin-box">
+          <div class="ci-head">
+            <span class="ci-title">每日签到</span>
+            <span v-if="data.checkin.streak > 0" class="ci-streak">已连续 {{ data.checkin.streak }} 天</span>
+          </div>
+          <p class="ci-tip">
+            签到 +{{ data.checkin.dailyDelta }} 分，连续满 {{ data.checkin.bonusDays }} 天当天额外 +{{ data.checkin.bonus }} 分；
+            信用分达到 {{ data.checkin.capScore }} 分后签到不再加分，仅保留连续签到记录
+          </p>
+          <el-button
+            class="ci-btn"
+            :type="data.checkin.checkedToday ? 'info' : 'primary'"
+            :plain="data.checkin.checkedToday"
+            :loading="checking"
+            :disabled="data.checkin.checkedToday"
+            @click="doCheckin"
+          >
+            {{ data.checkin.checkedToday ? '今日已签到，明天再来'
+              : (data.checkin.atCap ? '立即签到（已达加分上限，仅记录签到）' : `立即签到 +${data.checkin.dailyDelta} 分`) }}
+          </el-button>
+          <p v-if="data.checkin.atCap" class="ci-cap">
+            当前 {{ data.creditScore }} 分，已达签到加分上限（{{ data.checkin.capScore }} 分）：继续签到不再加分，信用分需通过按时履约与好评积累
+          </p>
+          <p v-if="data.restricted" class="ci-recover">
+            还需 <b>{{ data.checkin.needScore }}</b> 分恢复交易权限，约 {{ data.checkin.daysToRecover }} 天
+          </p>
+        </div>
+
         <div class="stats">
           <div class="st">
             <b>{{ data.stats.finishedAsBuyer }}</b>
@@ -58,8 +87,11 @@
           </div>
         </div>
 
-        <el-alert type="info" :closable="false" show-icon class="rule-tip"
-                  title="信用分只用于展示与排序，不影响下单" />
+        <el-alert v-if="data.restricted" type="error" :closable="false" show-icon class="rule-tip"
+                  :title="`信用分低于 ${data.restrictScore} 分，已限制发布闲置与下单购买`"
+                  :description="`在售物品已暂时下架；每天签到 +${data.checkin.dailyDelta} 分，恢复到 ${data.restrictScore} 分后可重新上架并下单。`" />
+        <el-alert v-else type="info" :closable="false" show-icon class="rule-tip"
+                  :title="`信用分低于 ${data.restrictScore} 分将限制发布闲置与下单购买，可通过每日签到恢复`" />
       </aside>
 
       <!-- 右：流水与评价 -->
@@ -67,7 +99,7 @@
         <div class="card">
           <div class="c-head">
             <h2 class="section-title">信用变动</h2>
-            <span class="muted">完成交易 +3 · 五星 +5 · 四星 +2 · 差评 / 取消 -2 ~ -3</span>
+            <span class="muted">完成交易 +3 · 五星 +5 · 四星 +2 · 差评 / 取消 -2 ~ -3 · 签到 +{{ data.checkin?.dailyDelta ?? 1 }}</span>
           </div>
           <div v-if="data.records?.length" class="timeline">
             <div v-for="r in data.records" :key="r.recordId" class="tl-row">
@@ -113,20 +145,22 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { api } from '../api'
 
 const route = useRoute()
 const data = ref(null)
 const loading = ref(false)
+const checking = ref(false)
 const isOther = computed(() => !!route.params.id)
 
 const fmt = (t) => (t ? String(t).replace('T', ' ').slice(0, 16) : '')
 const sourceText = (s) =>
-  ({ ORDER: '交易', REVIEW: '评价', TICKET: '工单', ADMIN: '管理员' }[s] || '系统')
+  ({ ORDER: '交易', REVIEW: '评价', TICKET: '工单', ADMIN: '管理员', CHECKIN: '签到' }[s] || '系统')
 
-async function load() {
+async function load(silent = false) {
   loading.value = true
-  data.value = null
+  if (!silent) data.value = null
   try {
     const res = route.params.id ? await api.userCredit(route.params.id) : await api.myCredit()
     data.value = res.data
@@ -135,8 +169,30 @@ async function load() {
   }
 }
 
-onMounted(load)
-watch(() => route.params.id, load)
+async function doCheckin() {
+  if (checking.value || data.value?.checkin?.checkedToday) return
+  checking.value = true
+  try {
+    const res = await api.checkin()
+    const d = res.data || {}
+    const parts = []
+    if (d.delta > 0) {
+      parts.push(`签到成功，信用分 +${d.delta}`)
+      if (d.bonus) parts.push(`连续签到 ${d.streak} 天额外 +${d.bonus}`)
+    } else {
+      parts.push(`签到成功，已达签到加分上限（${d.capScore ?? 100} 分），本次不再加分`)
+    }
+    if (d.restricted) parts.push(`还差 ${d.needScore} 分恢复交易权限`)
+    else parts.push('发布与下单权限正常')
+    ElMessage.success(parts.join('，'))
+    await load(true)
+  } finally {
+    checking.value = false
+  }
+}
+
+onMounted(() => load())
+watch(() => route.params.id, () => load())
 </script>
 
 <style scoped>
@@ -231,6 +287,61 @@ watch(() => route.params.id, load)
 .rule-tip {
   margin-top: 6px;
   text-align: left;
+}
+
+.checkin-box {
+  margin: 0 0 14px;
+  padding: 12px 12px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  text-align: left;
+  background: rgba(161, 134, 79, 0.04);
+}
+
+.ci-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ci-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ci-streak {
+  font-size: 11.5px;
+  color: var(--gold-deep);
+}
+
+.ci-tip {
+  margin: 6px 0 8px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+.ci-btn {
+  width: 100%;
+}
+
+.ci-cap {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+.ci-recover {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: #b06a5a;
+}
+
+.ci-recover b {
+  font-size: 13px;
 }
 
 .main {

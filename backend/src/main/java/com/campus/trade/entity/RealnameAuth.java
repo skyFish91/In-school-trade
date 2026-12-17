@@ -41,6 +41,18 @@ public class RealnameAuth {
     /** 审核时间 */
     private LocalDateTime auditedAt;
 
+    /** AI 审核结果：1 通过 2 驳回 3 转人工复核 */
+    private Integer aiResult;
+
+    /** AI 风险分 0-100 */
+    private Integer aiRiskScore;
+
+    /** AI 审核说明 */
+    private String aiReason;
+
+    /** 证件照文件 SHA-256（同图多账号检测） */
+    private String cardHash;
+
     /** 创建时间 */
     private LocalDateTime createdAt;
 

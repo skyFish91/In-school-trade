@@ -9,22 +9,22 @@
         <h1 class="art-title">让闲置<br />遇见下一个主人</h1>
         <p class="art-desc">
           面向校园的闲置交易与以物换物平台。<br />
-          卖家投放留证，系统发一次性取件码，买家凭码自取 ——<br />
-          把两个时间不确定的动作桥接起来。
+          买卖双方自行约定地点碰头，当面验货，凭一次性取件码签收 ——<br />
+          每笔交易全程留痕、可查可评。
         </p>
         <div class="art-points">
           <div class="point">
             <span class="dot">1</span>
             <div>
-              <strong>自提交付</strong>
-              <p>不用约时间地点，各自方便时完成交接</p>
+              <strong>当面交付</strong>
+              <p>地点双方协商，校内任意地点都能碰头交易</p>
             </div>
           </div>
           <div class="point">
             <span class="dot">2</span>
             <div>
-              <strong>取件码核销</strong>
-              <p>72 小时有效，一单一码，用完即失效</p>
+              <strong>取件码验货签收</strong>
+              <p>碰头凭证，一单一码，当面验货后签收</p>
             </div>
           </div>
           <div class="point">
@@ -98,8 +98,8 @@ const rules = {
 }
 
 const demos = [
-  { label: '买家', account: '20210003', type: 'primary' },
-  { label: '卖家', account: '20210001', type: 'success' },
+  { label: '普通用户·王同学', account: '20210003', type: 'primary' },
+  { label: '普通用户·陈同学', account: '20210001', type: 'success' },
   { label: '管理员', account: 'admin', type: 'warning' }
 ]
 

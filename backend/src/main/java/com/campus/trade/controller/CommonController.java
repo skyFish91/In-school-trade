@@ -3,6 +3,7 @@ package com.campus.trade.controller;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campus.trade.common.BizException;
 import com.campus.trade.common.Result;
+import com.campus.trade.common.UserContext;
 import com.campus.trade.entity.*;
 import com.campus.trade.mapper.*;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,6 @@ import java.util.*;
 public class CommonController {
 
     private final CategoryMapper categoryMapper;
-    private final PickupPointMapper pickupPointMapper;
     private final AnnouncementMapper announcementMapper;
     private final UserMapper userMapper;
     private final ItemMapper itemMapper;
@@ -53,14 +53,6 @@ public class CommonController {
             }
         }
         return Result.ok(roots);
-    }
-
-    @GetMapping("/pickup-points")
-    public Result<List<PickupPoint>> points() {
-        return Result.ok(pickupPointMapper.selectList(
-                Wrappers.<PickupPoint>lambdaQuery()
-                        .eq(PickupPoint::getStatus, 1)
-                        .orderByAsc(PickupPoint::getPriority)));
     }
 
     @GetMapping("/announcements")
@@ -126,20 +118,31 @@ public class CommonController {
                 Wrappers.<Item>lambdaQuery().eq(Item::getStatus, 5));
         long userCount = userMapper.selectCount(
                 Wrappers.<User>lambdaQuery().eq(User::getStatus, 0));
-        long pointCount = pickupPointMapper.selectCount(
-                Wrappers.<PickupPoint>lambdaQuery().eq(PickupPoint::getStatus, 1));
+        long rentCount = itemMapper.selectCount(
+                Wrappers.<Item>lambdaQuery().eq(Item::getStatus, 2).eq(Item::getRentEnabled, 1));
 
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("onSale", onSale);
         m.put("dealCount", dealCount);
         m.put("userCount", userCount);
-        m.put("pointCount", pointCount);
+        m.put("rentCount", rentCount);
         return Result.ok(m);
     }
 
-    /** 图片上传，返回可直接访问的地址 */
+    /** 图片上传，返回可直接访问的地址（需登录） */
     @PostMapping("/upload")
     public Result<Map<String, String>> upload(@RequestParam("file") MultipartFile file) {
+        UserContext.requireUid();
+        return Result.ok(saveImage(file));
+    }
+
+    /** 注册页证件照上传：注册前尚未登录，仅允许上传证件图片，其余上传仍需登录 */
+    @PostMapping("/upload/card")
+    public Result<Map<String, String>> uploadCard(@RequestParam("file") MultipartFile file) {
+        return Result.ok(saveImage(file));
+    }
+
+    private Map<String, String> saveImage(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw BizException.param("文件为空");
         }
@@ -166,6 +169,6 @@ public class CommonController {
         m.put("url", "/uploads/" + name);
         m.put("name", name);
         m.put("uploadedAt", LocalDateTime.now().toString());
-        return Result.ok(m);
+        return m;
     }
 }

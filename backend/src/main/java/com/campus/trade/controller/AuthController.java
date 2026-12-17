@@ -5,6 +5,7 @@ import com.campus.trade.common.UserContext;
 import com.campus.trade.dto.AuthDto;
 import com.campus.trade.entity.User;
 import com.campus.trade.service.AuthService;
+import com.campus.trade.service.AiReviewService;
 import com.campus.trade.vo.LoginVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -45,8 +46,7 @@ public class AuthController {
     }
 
     @PostMapping("/realname")
-    public Result<Void> realname(@Valid @RequestBody AuthDto.RealnameReq req) {
-        authService.applyRealname(UserContext.requireUid(), req);
-        return Result.ok();
+    public Result<java.util.Map<String, Object>> realname(@Valid @RequestBody AuthDto.RealnameReq req) {
+        return Result.ok(AiReviewService.toVo(authService.applyRealname(UserContext.requireUid(), req)));
     }
 }

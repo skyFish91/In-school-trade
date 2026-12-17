@@ -25,6 +25,27 @@ public class OrderController {
         return Result.ok(Map.of("orderId", id));
     }
 
+    /** 租借下单：选择租期（1-30 天） */
+    @PostMapping("/rent")
+    public Result<Map<String, Object>> rent(@Valid @RequestBody OrderDto.RentReq req) {
+        Long id = orderService.createRent(UserContext.requireUid(), req);
+        return Result.ok(Map.of("orderId", id));
+    }
+
+    /** 租借单：买家申请归还 */
+    @PostMapping("/{id}/return-apply")
+    public Result<Void> applyReturn(@PathVariable Long id) {
+        orderService.applyReturn(UserContext.requireUid(), id);
+        return Result.ok();
+    }
+
+    /** 租借单：卖家确认收回并结算押金 */
+    @PostMapping("/{id}/return-confirm")
+    public Result<Void> confirmReturn(@PathVariable Long id) {
+        orderService.confirmReturn(UserContext.requireUid(), id);
+        return Result.ok();
+    }
+
     @GetMapping
     public Result<PageResult<OrderVO>> list(@RequestParam(required = false) String side,
                                             @RequestParam(required = false) Integer status,
@@ -58,9 +79,24 @@ public class OrderController {
         return Result.ok(Map.of("pickupCode", code));
     }
 
+    /** 买家当面验货登记：完好签收（登记后待卖家输码完成） / 质量拒收 / 不想要拒收 */
     @PostMapping("/{id}/pickup")
     public Result<Void> pickup(@PathVariable Long id, @Valid @RequestBody OrderDto.PickupReq req) {
-        orderService.pickup(UserContext.requireUid(), id, req.code());
+        orderService.pickup(UserContext.requireUid(), id, req);
+        return Result.ok();
+    }
+
+    /** 卖家输码确认完成交易（需买家已验货完好） */
+    @PostMapping("/{id}/seller-confirm")
+    public Result<Void> sellerConfirm(@PathVariable Long id, @Valid @RequestBody OrderDto.SellerConfirmReq req) {
+        orderService.sellerConfirm(UserContext.requireUid(), id, req.code());
+        return Result.ok();
+    }
+
+    /** 卖家对「不想要拒收」的买家评价一次差评 */
+    @PostMapping("/{id}/refuse-review")
+    public Result<Void> refuseReview(@PathVariable Long id, @Valid @RequestBody OrderDto.RefuseReviewReq req) {
+        orderService.refuseReview(UserContext.requireUid(), id, req);
         return Result.ok();
     }
 
@@ -76,18 +112,11 @@ public class OrderController {
         return Result.ok(orderService.timeline(UserContext.requireUid(), id));
     }
 
-    /** 卖家催取（S10） */
+    /** 卖家催买家验货签收（S10） */
     @PostMapping("/{id}/urge")
     public Result<Void> urge(@PathVariable Long id) {
         orderService.urge(UserContext.requireUid(), id);
         return Result.ok();
-    }
-
-    /** 改约自提时段（S07） */
-    @PutMapping("/{id}/slot")
-    public Result<Map<String, Object>> changeSlot(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        Long slotId = Long.valueOf(String.valueOf(body.get("slotId")));
-        return Result.ok(orderService.changeSlot(UserContext.requireUid(), id, slotId));
     }
 
     /** 差价结算（S14） */

@@ -27,44 +27,137 @@
           </div>
         </div>
 
-        <!-- 取件码（买家 + 已投放） -->
+        <!-- 租借中：等待买家归还 -->
+        <div v-if="order.tradeType === 4 && order.status === 6" class="card info-card rent-card">
+          <h2 class="section-title">租借中</h2>
+          <p class="section-sub">
+            租期 {{ order.rentDays }} 天（¥{{ money(order.rentPrice) }}/天） ｜ 起租日 {{ dateOnly(order.acceptedAt) }} ｜ 应还日期
+            <b>{{ order.rentDueDate }}</b>
+          </p>
+          <el-alert
+            v-if="isOverdue"
+            type="error"
+            :closable="false"
+            show-icon
+            :title="`已逾期 ${overdueDays} 天，归还时将按日租金从押金中扣除逾期费（封顶押金 ¥${money(order.depositAmount)}）`"
+          />
+          <el-alert
+            v-else
+            type="info"
+            :closable="false"
+            show-icon
+            :title="`请于 ${order.rentDueDate} 前归还物品，归还并经卖家确认后押金 ¥${money(order.depositAmount)} 退回你的钱包余额`"
+          />
+          <div v-if="isBuyer" class="btn-row mt">
+            <el-button type="primary" :loading="acting" @click="doApplyReturn">申请归还</el-button>
+          </div>
+          <p v-else class="muted mt">等待买家归还物品，归还时请当面验收后再确认收回</p>
+        </div>
+
+        <!-- 待归还确认 -->
+        <div v-if="order.tradeType === 4 && order.status === 7" class="card info-card rent-card">
+          <h2 class="section-title">买家申请归还</h2>
+          <p class="section-sub">
+            申请时间 {{ formatTime(order.returnAppliedAt) }} ｜ 应还日期 {{ order.rentDueDate }}
+          </p>
+          <el-alert
+            v-if="isOverdue"
+            type="warning"
+            :closable="false"
+            show-icon
+            :title="`当前已逾期 ${overdueDays} 天，确认收回时将按日租金扣除逾期费（封顶押金 ¥${money(order.depositAmount)}）`"
+          />
+          <div v-if="isSeller" class="btn-row mt">
+            <el-button type="primary" :loading="acting" @click="doConfirmReturn">确认收回并结算押金</el-button>
+          </div>
+          <p v-else class="muted mt">已通知卖家，请与卖家碰头归还物品并等待确认</p>
+        </div>
+
+        <!-- 面对面验货（买家 + 卖家已交付）：买家验货登记结论，卖家输码完成 -->
         <div v-if="isBuyer && order.status === 2" class="code-card">
-          <div class="code-label">你的取件码</div>
+          <div class="code-label">取件码（碰头凭证，请把码告知卖家，由卖家在平台输入完成交易）</div>
           <div class="code-digits">
             <span v-for="(d, i) in (order.pickupCode || '').split('')" :key="i" class="digit">{{ d }}</span>
           </div>
           <div class="code-meta">
-            <span>自提点：<strong>{{ order.pointName }}</strong></span>
+            <span>约定碰头地点：<strong>{{ meetText }}</strong></span>
+            <span v-if="order.meetTime">约定碰头时间：<strong>{{ formatTime(order.meetTime) }}</strong></span>
             <span>有效期至：{{ formatTime(order.codeExpireAt) }}</span>
           </div>
-          <div class="code-tip">到自提点后按货架编号找到物品，向管理员出示此码即可取走</div>
-
-          <el-divider />
-          <div class="pickup-form">
-            <el-input
-              v-model="inputCode"
-              placeholder="输入取件码完成核销"
-              maxlength="6"
-              class="code-input"
-              @keyup.enter="doPickup"
-            />
-            <el-button type="primary" :loading="acting" @click="doPickup">确认取件</el-button>
+          <div class="code-tip">
+            和卖家碰头后当面检查物品，选择验货结论。物品完好请选「完好」并把上方取件码告诉卖家，
+            {{ order.tradeType === 4 ? '卖家输码确认后即起租' : '卖家输码确认后交易完成' }}。
           </div>
+
+          <!-- 买家已登记验货完好：等待卖家输码 -->
+          <div v-if="order.acceptStatus === 1" class="wait-seller">
+            <el-alert type="success" :closable="false" show-icon
+              title="你已登记验货完好，请把取件码告诉卖家，等待卖家在平台输入取件码完成交易" />
+          </div>
+          <template v-else>
+            <el-divider />
+            <div class="sign-actions">
+              <el-button type="success" :loading="acting" @click="doPickup">
+                物品完好，确认{{ order.tradeType === 4 ? '验货起租' : '验货完好' }}
+              </el-button>
+              <el-button type="warning" plain :loading="acting" @click="openRefuse(2)">质量问题，拒收</el-button>
+              <el-button type="danger" plain :loading="acting" @click="openRefuse(3)">不想要了，拒收</el-button>
+            </div>
+            <div class="sign-hint">质量问题拒收对你无任何影响；单纯不想要而拒收，卖家可在事后给你一次差评</div>
+          </template>
         </div>
 
-        <!-- 卖家投放 -->
+        <!-- 拒收说明弹窗 -->
+        <el-dialog v-model="refuseDialog" :title="refuseType === 2 ? '质量问题拒收' : '不想要了拒收'" width="90%">
+          <p class="dialog-tip">
+            {{ refuseType === 2
+              ? '物品与描述不符或有破损，可直接拒收。本次拒收不会影响你的信用，物品将退回卖家。'
+              : '确认要拒收吗？物品将退回卖家，卖家可以在事后对你评价一次差评（信用 -3）。' }}
+          </p>
+          <el-input v-model="refuseRemark" type="textarea" :rows="3" maxlength="255"
+            show-word-limit placeholder="填写原因（选填）" />
+          <template #footer>
+            <el-button @click="refuseDialog = false">取消</el-button>
+            <el-button type="primary" :loading="acting" @click="confirmRefuse">确认拒收</el-button>
+          </template>
+        </el-dialog>
+
+        <!-- 卖家：买家拒收后可评价差评 -->
+        <div v-if="isSeller && order.status === 4 && order.acceptStatus === 3" class="card info-card">
+          <h2 class="section-title">买家拒收了这件物品</h2>
+          <p class="section-sub">买家当面验货后表示不想要而拒收，物品已退回。你可以对买家评价一次差评。</p>
+          <template v-if="order.reviewedBySeller !== 1">
+            <el-rate v-model="refuseScore" :max="2" show-text :texts="['很差', '较差']" />
+            <el-input v-model="refuseContent" type="textarea" :rows="2" maxlength="300"
+              placeholder="评价说明（选填）" class="mt" />
+            <el-button type="danger" class="mt" :loading="acting" @click="doRefuseReview">提交差评</el-button>
+          </template>
+          <el-result v-else icon="success" title="已评价" sub-title="你已对该买家评价过，信用已扣减" />
+        </div>
+
+        <!-- 卖家登记当面交付 -->
         <div v-if="isSeller && order.status === 1" class="card publish-box">
-          <h2 class="section-title">登记投放</h2>
-          <p class="section-sub">把物品放到约定的自提点，拍照留证后系统会生成取件码发送给买家</p>
+          <h2 class="section-title">登记当面交付</h2>
+          <p class="section-sub">与买家约定地点和时间碰头，当面交付并拍一张现场照片留证，系统会生成取件码（碰头凭证）发送给买家</p>
 
           <el-form label-position="top" size="default">
-            <el-form-item label="投放自提点">
-              <el-select v-model="deliverForm.pointId" placeholder="选择自提点" style="width: 100%">
-                <el-option v-for="p in points" :key="p.pointId" :value="p.pointId" :label="p.name">
-                  <span>{{ p.name }}</span>
-                  <span class="opt-sub">{{ p.building }} · {{ p.openSlots }}</span>
-                </el-option>
-              </el-select>
+            <el-form-item label="约定碰头地点（选填，交付前可补充或修改）">
+              <el-input
+                v-model="deliverForm.meetPlace"
+                maxlength="100"
+                placeholder="例如：图书馆门口 / 东区食堂一楼"
+              />
+            </el-form-item>
+
+            <el-form-item label="约定碰头时间（选填，交付前可补充或修改）">
+              <el-date-picker
+                v-model="deliverForm.meetTime"
+                type="datetime"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                format="YYYY-MM-DD HH:mm"
+                placeholder="选择大致碰头时间"
+                style="width: 100%"
+              />
             </el-form-item>
 
             <el-form-item label="现场照片">
@@ -76,7 +169,7 @@
                 class="uploader"
               >
                 <div v-if="deliverForm.photoUrl" class="uploaded">
-                  <img :src="deliverForm.photoUrl" alt="投放照片" />
+                  <img :src="deliverForm.photoUrl" alt="交付照片" />
                   <span class="re-upload">重新上传</span>
                 </div>
                 <div v-else class="upload-trigger">
@@ -93,26 +186,61 @@
               :loading="acting"
               @click="doDeliver"
             >
-              确认投放并生成取件码
+              确认交付并生成取件码
             </el-button>
           </el-form>
         </div>
 
-        <!-- 卖家：已投放显示码 -->
+        <!-- 卖家：已交付，等待买家验货 / 买家已验货完好后输码完成 -->
         <div v-if="isSeller && order.status === 2" class="card info-card">
-          <h2 class="section-title">已投放，等待买家取件</h2>
+          <h2 class="section-title">已交付，等待买家{{ order.tradeType === 4 ? '验货起租' : '验货签收' }}</h2>
           <p class="section-sub">
-            自提点：{{ order.pointName }} ｜ 投放时间：{{ formatTime(order.deliveredAt) }}
+            约定碰头地点：{{ meetText }} ｜ 交付时间：{{ formatTime(order.deliveredAt) }}
           </p>
-          <el-alert
-            type="success"
-            :closable="false"
-            show-icon
-            title="取件码已下发给买家，物品被取走且核销后订单自动完成"
-          />
+          <div class="seller-confirm-box">
+            <el-alert
+              v-if="order.acceptStatus === 1"
+              type="success"
+              :closable="false"
+              show-icon
+              title="买家已当面验货完好，请输入买家告知的取件码确认完成交易"
+            />
+            <el-alert
+              v-else
+              type="info"
+              :closable="false"
+              show-icon
+              title="取件码已下发给买家，请与买家碰头。买家当面验货并确认「完好」后，在下方输入买家告知的取件码即可完成交易。"
+            />
+            <div class="seller-code-preview">
+              <span class="muted">本次取件码（可与买家告知的核对）：</span>
+              <strong>{{ order.pickupCode }}</strong>
+            </div>
+            <div class="pickup-form">
+              <el-input
+                v-model="inputCode"
+                placeholder="输入 6 位取件码"
+                maxlength="6"
+                class="code-input"
+                :disabled="order.acceptStatus !== 1"
+              />
+            </div>
+            <el-button
+              type="primary"
+              :loading="acting"
+              class="mt"
+              :disabled="order.acceptStatus !== 1"
+              @click="doSellerConfirm"
+            >
+              输入取件码，确认{{ order.tradeType === 4 ? '起租' : '完成交易' }}
+            </el-button>
+            <p v-if="order.acceptStatus !== 1" class="muted confirm-hint">
+              买家尚未确认验货完好：买家在验货并选择「完好」后，此处即可输入取件码完成交易。
+            </p>
+          </div>
           <div v-if="order.deliveryPhoto" class="proof">
-            <div class="muted proof-label">投放凭证</div>
-            <img :src="order.deliveryPhoto" alt="投放凭证" />
+            <div class="muted proof-label">交付凭证</div>
+            <img :src="order.deliveryPhoto" alt="交付凭证" />
           </div>
         </div>
 
@@ -183,16 +311,60 @@
           </div>
 
           <div class="sum-row">
-            <span class="muted">{{ order.tradeType === 3 ? '差价金额' : '成交金额' }}</span>
+            <span class="muted">{{ order.tradeType === 3 ? '差价金额' : order.tradeType === 4 ? '租金合计' : '成交金额' }}</span>
             <span class="price">{{ Number(order.amount).toFixed(2) }}</span>
           </div>
+          <template v-if="order.tradeType === 4">
+            <div class="sum-row">
+              <span class="muted">租期</span>
+              <span>{{ order.rentDays }} 天（¥{{ money(order.rentPrice) }}/天）</span>
+            </div>
+            <div class="sum-row">
+              <span class="muted">押金</span>
+              <span>¥ {{ money(order.depositAmount) }}</span>
+            </div>
+            <div v-if="order.payStatus === 1 || order.payStatus === 2" class="sum-row">
+              <span class="muted">在线支付</span>
+              <span>
+                ¥ {{ money(Number(order.amount || 0) + Number(order.depositAmount || 0)) }}（余额支付）
+                <em v-if="order.payStatus === 2" class="paid-back">已退回余额</em>
+                <em v-else-if="order.status === 3" class="paid-back">已结算</em>
+              </span>
+            </div>
+            <div v-if="order.rentDueDate" class="sum-row">
+              <span class="muted">应归还日期</span>
+              <span :class="{ 'overdue-text': isOverdue }">{{ order.rentDueDate }}{{ isOverdue ? `（已逾期 ${overdueDays} 天）` : '' }}</span>
+            </div>
+            <div v-if="order.overdueDays != null && order.status === 3" class="sum-row">
+              <span class="muted">逾期费</span>
+              <span>¥ {{ money(order.overdueFee) }}（{{ order.overdueDays > 0 ? `逾期 ${order.overdueDays} 天` : '按期归还' }}）</span>
+            </div>
+            <div v-if="order.depositRefund != null" class="sum-row">
+              <span class="muted">退还押金</span>
+              <span>¥ {{ money(order.depositRefund) }}<em v-if="order.status === 3" class="paid-back">已退回余额</em></span>
+            </div>
+          </template>
+          <template v-if="isSeller && order.status === 3">
+            <div class="sum-row">
+              <span class="muted">平台服务费</span>
+              <span>¥ {{ Number(order.commissionAmount || 0).toFixed(2) }}</span>
+            </div>
+            <div class="sum-row">
+              <span class="muted">卖家实收</span>
+              <span>¥ {{ Number(order.sellerIncome || 0).toFixed(2) }}</span>
+            </div>
+          </template>
           <div class="sum-row">
             <span class="muted">交易方式</span>
             <span>{{ order.tradeTypeText }}</span>
           </div>
-          <div v-if="order.pointName" class="sum-row">
-            <span class="muted">约定自提点</span>
-            <span>{{ order.pointName }}</span>
+          <div class="sum-row">
+            <span class="muted">约定碰头地点</span>
+            <span>{{ meetText }}</span>
+          </div>
+          <div v-if="order.meetTime" class="sum-row">
+            <span class="muted">约定碰头时间</span>
+            <span>{{ formatTime(order.meetTime) }}</span>
           </div>
           <div v-if="order.slotText" class="sum-row">
             <span class="muted">约定时段</span>
@@ -229,21 +401,12 @@
           <el-button class="op" :icon="ChatDotRound" @click="goChat">联系{{ isBuyer ? '卖家' : '买家' }}</el-button>
 
           <el-button
-            v-if="(order.status === 0 || order.status === 1)"
-            class="op"
-            :icon="Calendar"
-            @click="openSlot"
-          >
-            改约自提时段
-          </el-button>
-
-          <el-button
             v-if="isSeller && order.status === 2"
             class="op"
             :icon="Bell"
             @click="doUrge"
           >
-            催买家取件
+            催买家签收
           </el-button>
 
           <el-button
@@ -257,7 +420,7 @@
           </el-button>
 
           <el-button
-            v-if="[2, 3, 5].includes(order.status)"
+            v-if="[2, 3, 5, 6, 7].includes(order.status)"
             class="op"
             :icon="Warning"
             @click="$router.push('/tickets')"
@@ -272,23 +435,6 @@
       </div>
     </div>
 
-    <!-- 改约时段 -->
-    <el-dialog v-model="slotVisible" title="改约自提时段" width="420px">
-      <el-select v-model="newSlotId" placeholder="选择一个有余额的时段" style="width: 100%">
-        <el-option
-          v-for="s in slotOptions"
-          :key="s.slotId"
-          :label="`${s.date} ${s.start.slice(0, 5)}-${s.end.slice(0, 5)}（余 ${s.available}）`"
-          :value="s.slotId"
-          :disabled="s.available === 0"
-        />
-      </el-select>
-      <p class="muted slot-tip">改约后原时段名额会释放，双方都会收到通知</p>
-      <template #footer>
-        <el-button @click="slotVisible = false">取消</el-button>
-        <el-button type="primary" :disabled="!newSlotId" @click="submitSlot">确认改约</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -297,7 +443,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeft, CircleCheckFilled, CircleCloseFilled, Box, Clock, Plus,
-  ChatDotRound, Calendar, Bell, Warning
+  ChatDotRound, Bell, Warning
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '../api'
@@ -311,19 +457,23 @@ const userStore = useUserStore()
 const loading = ref(false)
 const acting = ref(false)
 const order = ref(null)
-const points = ref([])
 const inputCode = ref('')
 
-const slotVisible = ref(false)
-const slotOptions = ref([])
-const newSlotId = ref(null)
-
-const deliverForm = ref({ pointId: null, photoUrl: '' })
+const deliverForm = ref({ meetPlace: '', meetTime: '', photoUrl: '' })
 const reviewScore = ref(5)
 const reviewContent = ref('')
 
+// 面对面验货签收
+const refuseDialog = ref(false)
+const refuseType = ref(2)          // 2 质量拒收 3 不想要拒收
+const refuseRemark = ref('')
+const refuseScore = ref(1)         // 卖家差评 1-2 星
+const refuseContent = ref('')
+
 const isBuyer = computed(() => order.value && userStore.user?.userId === order.value.buyerId)
 const isSeller = computed(() => order.value && userStore.user?.userId === order.value.sellerId)
+// 约定碰头地点：优先双方协商的新字段；历史订单回退到旧点位名
+const meetText = computed(() => order.value?.meetPlace || order.value?.pointName || '双方当面协商')
 
 const statusDesc = computed(() => {
   const o = order.value
@@ -332,20 +482,108 @@ const statusDesc = computed(() => {
     case 0:
       return isSeller.value ? '买家已提交预定，请尽快确认' : '已通知卖家，等待确认'
     case 1:
-      return isSeller.value ? '请把物品投放到自提点，系统将生成取件码' : '卖家已确认，等待卖家投放'
+      return isSeller.value ? '请与买家约定地点和时间碰头，登记交付后生成取件码' : '卖家已确认，请与卖家协商碰头地点和时间'
     case 2:
-      return isSeller.value ? '已投放，等待买家凭码取件' : '物品已投放，请凭取件码到自提点自取'
+      if (o.acceptStatus === 1) {
+        return isSeller.value ? '买家已验货完好，请输码确认完成' : '你已验货完好，等待卖家输码完成交易'
+      }
+      return isSeller.value ? '已交付，等待买家当面验货' : '请与卖家碰头，当面验货后登记结论'
     case 3:
+      if (o.tradeType === 4) {
+        return isSeller.value
+          ? '租借已完成，押金已退回买家余额，租金（扣除平台服务费）已结算到你的钱包'
+          : '租借已完成，押金已退回你的钱包余额'
+      }
       return '交易已完成，别忘了互相评价'
-    case 4:
-      return '订单已取消'
+    case 5:
+      return '订单异常，等待管理员仲裁处理'
+    case 6:
+      return isBuyer.value
+        ? `租借中，请在 ${o.rentDueDate || '到期日'} 前归还物品`
+        : '租借中，等待买家归还物品'
+    case 7:
+      return isSeller.value
+        ? '买家已申请归还，请当面验收后确认收回'
+        : '已申请归还，等待卖家确认收回'
+    case 4: {
+      let txt = '订单已取消'
+      if (o.acceptStatus === 2) txt = '买家因质量问题拒收，物品已退回卖家（买家无影响）'
+      if (o.acceptStatus === 3) txt = '买家不想要而拒收，物品已退回卖家'
+      if (o.tradeType === 4 && o.payStatus === 2) txt += '；已在线支付的租金和押金已原路退回买家余额'
+      return txt
+    }
     default:
       return ''
   }
 })
 
+const overdueDays = computed(() => {
+  const o = order.value
+  if (!o || o.tradeType !== 4 || !o.rentDueDate) return 0
+  if (![6, 7].includes(o.status)) return o.overdueDays || 0
+  const due = new Date(String(o.rentDueDate) + 'T00:00:00')
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const diff = Math.floor((today - due) / 86400000)
+  return diff > 0 ? diff : 0
+})
+
+const isOverdue = computed(() => overdueDays.value > 0)
+
+function money(v) {
+  return Number(v || 0).toFixed(2)
+}
+
+function dateOnly(t) {
+  return t ? String(t).slice(0, 10) : '-'
+}
+
+async function doApplyReturn() {
+  await ElMessageBox.confirm(
+    `确认申请归还吗？请与卖家碰头归还物品，卖家确认收回后押金 ¥${money(order.value.depositAmount)} 退还（如有逾期将扣除逾期费）。`,
+    '申请归还',
+    { confirmButtonText: '确认归还', cancelButtonText: '再想想' }
+  ).catch(() => 'cancel').then(async (r) => {
+    if (r === 'cancel') return
+    acting.value = true
+    try {
+      await api.applyReturn(order.value.orderId)
+      ElMessage.success('已申请归还，等待卖家确认收回')
+      await load()
+    } finally {
+      acting.value = false
+    }
+  })
+}
+
+async function doConfirmReturn() {
+  await ElMessageBox.confirm(
+    `确认已收回物品并完成租借吗？将按 ${order.value.rentDueDate} 计算是否逾期：租金 ¥${money(order.value.amount)} 扣除平台服务费后结算到你的钱包余额，押金 ¥${money(order.value.depositAmount)} 扣除逾期费后退回买家余额。`,
+    '确认收回',
+    { confirmButtonText: '确认收回', cancelButtonText: '取消' }
+  ).catch(() => 'cancel').then(async (r) => {
+    if (r === 'cancel') return
+    acting.value = true
+    try {
+      await api.confirmReturn(order.value.orderId)
+      ElMessage.success('已确认收回，租借完成')
+      await load()
+    } finally {
+      acting.value = false
+    }
+  })
+}
+
 function formatTime(t) {
   return t ? String(t).replace('T', ' ').slice(0, 16) : '-'
+}
+
+// 把后端 ISO 时间（2026-12-17T13:00:00）规整为 el-date-picker 的 value-format（yyyy-MM-dd HH:mm:ss），
+// 避免用户不改动时间时把带 T 的字符串原样提交，导致后端 LocalDateTime 反序列化失败。
+function normalizeTime(t) {
+  if (!t) return ''
+  const s = String(t).replace('T', ' ')
+  return s.length > 19 ? s.slice(0, 19) : s
 }
 
 async function load() {
@@ -353,6 +591,8 @@ async function load() {
   try {
     const res = await api.order(route.params.id)
     order.value = res.data
+    deliverForm.value.meetPlace = res.data.meetPlace || ''
+    deliverForm.value.meetTime = normalizeTime(res.data.meetTime)
   } finally {
     loading.value = false
   }
@@ -401,10 +641,6 @@ async function doUpload({ file }) {
 }
 
 async function doDeliver() {
-  if (!deliverForm.value.pointId) {
-    ElMessage.warning('请选择自提点')
-    return
-  }
   if (!deliverForm.value.photoUrl) {
     ElMessage.warning('请上传现场照片')
     return
@@ -412,26 +648,82 @@ async function doDeliver() {
   acting.value = true
   try {
     const res = await api.deliverOrder(order.value.orderId, {
-      pointId: deliverForm.value.pointId,
+      meetPlace: deliverForm.value.meetPlace?.trim() || undefined,
+      meetTime: normalizeTime(deliverForm.value.meetTime) || undefined,
       photoUrl: deliverForm.value.photoUrl
     })
-    ElMessage.success(`投放成功，取件码 ${res.data.pickupCode} 已下发给买家`)
+    ElMessage.success(`交付已登记，取件码 ${res.data.pickupCode} 已下发给买家`)
     await load()
   } finally {
     acting.value = false
   }
 }
 
-async function doPickup() {
-  if (!inputCode.value || inputCode.value.length !== 6) {
-    ElMessage.warning('请输入 6 位取件码')
-    return
-  }
+// 当面验货结论：1 完好签收 / 2 质量拒收 / 3 不想要拒收
+// 买家验货不再输码；卖家输码由 doSellerConfirm 完成
+async function submitPickup(result, remark) {
   acting.value = true
   try {
-    await api.pickupOrder(order.value.orderId, inputCode.value)
-    ElMessage.success('取件成功，交易完成')
+    await api.pickupOrder(order.value.orderId, {
+      acceptResult: result,
+      remark: remark || ''
+    })
+    if (result === 1) {
+      ElMessage.success('已登记验货完好，请把取件码告诉卖家，由卖家输码完成交易')
+    } else {
+      ElMessage.success(result === 2 ? '已登记质量拒收，物品退回卖家，不影响你的信用' : '已登记拒收，物品退回卖家')
+    }
+    refuseDialog.value = false
+    await load()
+  } finally {
+    acting.value = false
+  }
+}
+
+function doPickup() {
+  submitPickup(1, '')
+}
+
+function openRefuse(type) {
+  refuseType.value = type
+  refuseRemark.value = ''
+  refuseDialog.value = true
+}
+
+function confirmRefuse() {
+  submitPickup(refuseType.value, refuseRemark.value)
+}
+
+// 卖家输入买家告知的取件码，确认完成交易
+function checkCode() {
+  if (!inputCode.value || inputCode.value.length !== 6) {
+    ElMessage.warning('请输入 6 位取件码')
+    return false
+  }
+  return true
+}
+
+async function doSellerConfirm() {
+  if (!checkCode()) return
+  acting.value = true
+  try {
+    await api.sellerConfirm(order.value.orderId, { code: inputCode.value })
+    ElMessage.success(order.value.tradeType === 4 ? '取件码确认成功，租借已开始' : '取件码确认成功，交易已完成')
     inputCode.value = ''
+    await load()
+  } finally {
+    acting.value = false
+  }
+}
+
+async function doRefuseReview() {
+  acting.value = true
+  try {
+    await api.refuseReview(order.value.orderId, {
+      score: refuseScore.value,
+      content: refuseContent.value
+    })
+    ElMessage.success('差评已提交，买家信用 -3')
     await load()
   } finally {
     acting.value = false
@@ -453,14 +745,16 @@ async function doReview() {
 }
 
 async function goChat() {
-  const peerId = isBuyer.value ? order.value.buyerId : order.value.sellerId
-  const res = await api.openChat({ itemId: order.value.itemId, buyerId: peerId })
+  // 后端 openSessionFor 的 buyerId 参数表示「会话中的买家是谁」，不是「我要联系的人」。
+  // 因此无论当前登录者是买家还是卖家，都必须传订单的买家；
+  // 卖家身份由后端根据 token(uid) 与物品 sellerId 自行判定。
+  const res = await api.openChat({ itemId: order.value.itemId, buyerId: order.value.buyerId })
   router.push(`/chat/${res.data.sessionId}`)
 }
 
 async function doUrge() {
   await api.urgeOrder(order.value.orderId)
-  ElMessage.success('已提醒买家尽快取件')
+  ElMessage.success('已提醒买家尽快碰头签收')
   await load()
 }
 
@@ -473,33 +767,8 @@ async function doSettle() {
   await load()
 }
 
-async function openSlot() {
-  const pointId = order.value.pointId
-  if (!pointId) {
-    ElMessage.info('该订单未约定自提点，请先与对方沟通')
-    return
-  }
-  const res = await api.pickupSlots(pointId, 7)
-  slotOptions.value = res.data.slots || []
-  newSlotId.value = null
-  slotVisible.value = true
-}
-
-async function submitSlot() {
-  await api.changeOrderSlot(order.value.orderId, newSlotId.value)
-  slotVisible.value = false
-  ElMessage.success('已改约时段')
-  await load()
-}
-
 onMounted(async () => {
   await load()
-  try {
-    const res = await api.pickupPoints()
-    points.value = res.data
-  } catch {
-    /* ignore */
-  }
 })
 </script>
 
@@ -576,6 +845,38 @@ onMounted(async () => {
 }
 
 /* 取件码 */
+.wait-seller {
+  margin-top: 12px;
+}
+
+.seller-confirm-box {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card, #fff);
+}
+
+.seller-code-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+
+.seller-code-preview strong {
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: var(--ink);
+}
+
+.confirm-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
 .code-card {
   background:
     radial-gradient(420px 260px at 96% 108%, rgba(201, 168, 106, 0.18) 0%, rgba(201, 168, 106, 0) 66%),
@@ -637,12 +938,33 @@ onMounted(async () => {
   max-width: 220px;
 }
 
+.sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.sign-hint {
+  margin-top: 12px;
+  font-size: 12px;
+  opacity: 0.78;
+  line-height: 1.6;
+}
+
+.dialog-tip {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #4a5a52;
+}
+
 .code-card :deep(.el-divider) {
   border-color: rgba(255, 255, 255, 0.2);
   margin: 18px 0;
 }
 
-/* 投放 */
+/* 交付 */
 .publish-box .opt-sub {
   float: right;
   color: var(--ink-3);
@@ -820,5 +1142,20 @@ onMounted(async () => {
   .layout {
     grid-template-columns: 1fr;
   }
+}
+
+.overdue-text {
+  color: #c45656;
+  font-weight: 600;
+}
+
+.paid-back {
+  font-style: normal;
+  font-size: 11px;
+  color: #1f4635;
+  background: rgba(47, 107, 76, 0.12);
+  border-radius: 999px;
+  padding: 1px 6px;
+  margin-left: 4px;
 }
 </style>

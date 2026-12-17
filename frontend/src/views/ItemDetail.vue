@@ -49,8 +49,17 @@
           <template v-else>
             <span class="big-price">{{ Number(item.price).toFixed(2) }}</span>
             <span class="muted unit">元</span>
-            <span v-if="item.status === 2" class="price-hint">自提交付，无需快递费</span>
+            <span v-if="item.status === 2" class="price-hint">校内当面交易，无需快递费</span>
           </template>
+        </div>
+
+        <div v-if="item.rentEnabled" class="rent-box">
+          <div class="rent-head">
+            <span class="rent-tag">可租借</span>
+            <span class="rent-price">¥{{ Number(item.rentPrice).toFixed(2) }}<em>/天</em></span>
+            <span class="rent-deposit muted">押金 ¥{{ Number(item.depositAmount || 0).toFixed(2) }}</span>
+          </div>
+          <div class="rent-note muted">下单时在线支付租金和押金；当面验货后起租，归还确认后押金退回余额（逾期从押金扣除）</div>
         </div>
 
         <div class="spec">
@@ -111,6 +120,14 @@
             <el-button size="large" :icon="ChatDotRound" @click="openChat">
               咨询
             </el-button>
+            <el-button
+              v-if="item.rentEnabled && item.status === 2"
+              size="large"
+              class="rent-btn"
+              @click="openRent"
+            >
+              租借
+            </el-button>
             <el-button v-if="item.status === 2" size="large" :icon="Sort" @click="openSwap">
               换物
             </el-button>
@@ -129,9 +146,9 @@
           <div class="flow-arrow">→</div>
           <div class="flow-step"><span>2</span>卖家确认</div>
           <div class="flow-arrow">→</div>
-          <div class="flow-step"><span>3</span>卖家投放</div>
+          <div class="flow-step"><span>3</span>约地面交</div>
           <div class="flow-arrow">→</div>
-          <div class="flow-step"><span>4</span>凭码自取</div>
+          <div class="flow-step"><span>4</span>验货签收</div>
         </div>
       </div>
     </div>
@@ -154,21 +171,23 @@
         </div>
       </div>
       <el-form label-position="top">
-        <el-form-item label="约在哪个自提点">
-          <el-select v-model="form.pointId" placeholder="选择就近的自提点" style="width: 100%" @change="loadSlots">
-            <el-option v-for="p in points" :key="p.pointId" :label="`${p.name} · ${p.building}`" :value="p.pointId" />
-          </el-select>
+        <el-form-item label="约定碰头地点（选填）">
+          <el-input
+            v-model="form.meetPlace"
+            maxlength="100"
+            placeholder="例如：图书馆门口 / 东区食堂一楼，也可以聊好再定"
+          />
         </el-form-item>
-        <el-form-item v-if="form.pointId" label="约在哪个时段（选填）">
-          <el-select v-model="form.slotId" placeholder="不选则由卖家协调" clearable style="width: 100%">
-            <el-option
-              v-for="s in slots"
-              :key="s.slotId"
-              :label="`${s.date} ${s.start.slice(0, 5)}-${s.end.slice(0, 5)}（余 ${s.available}）`"
-              :value="s.slotId"
-              :disabled="s.available === 0"
-            />
-          </el-select>
+        <el-form-item label="约定碰头时间（选填）">
+          <el-date-picker
+            v-model="form.meetTime"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            format="YYYY-MM-DD HH:mm"
+            placeholder="选择大致碰头时间，也可以聊好再定"
+            :disabled-date="disabledPastDate"
+            style="width: 100%"
+          />
         </el-form-item>
         <el-form-item label="给卖家留言（选填）">
           <el-input
@@ -177,7 +196,7 @@
             :rows="2"
             maxlength="200"
             show-word-limit
-            placeholder="例如：明天下午方便取件，麻烦确认一下"
+            placeholder="例如：明天下午方便，麻烦确认一下"
           />
         </el-form-item>
       </el-form>
@@ -185,11 +204,101 @@
         type="warning"
         :closable="false"
         show-icon
-        title="预定后物品将为你锁定，卖家确认并投放后你会收到取件码，72 小时内凭码自取。"
+        title="预定后物品将为你锁定，卖家确认后请与对方协商碰头地点和时间，当面验货签收。"
       />
       <template #footer>
         <el-button @click="orderVisible = false">取消</el-button>
         <el-button type="primary" :loading="submitting" @click="submitOrder">提交预定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 租借弹窗 -->
+    <el-dialog v-model="rentVisible" title="租借物品" width="460px">
+      <div class="dialog-item">
+        <img v-if="item?.coverUrl" :src="item.coverUrl" alt="" />
+        <div>
+          <div class="d-title">{{ item?.title }}</div>
+          <div class="price">¥{{ Number(item?.rentPrice || 0).toFixed(2) }}<span class="unit">/天</span></div>
+          <div class="d-bargain muted">押金 ¥{{ Number(item?.depositAmount || 0).toFixed(2) }} · 归还确认后退回余额</div>
+        </div>
+      </div>
+      <el-form label-position="top">
+        <el-form-item label="租期（天）">
+          <el-input-number v-model="rentForm.days" :min="1" :max="30" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="约定碰头地点（选填）">
+          <el-input
+            v-model="rentForm.meetPlace"
+            maxlength="100"
+            placeholder="例如：图书馆门口 / 东区食堂一楼，也可以聊好再定"
+          />
+        </el-form-item>
+        <el-form-item label="约定碰头时间（选填）">
+          <el-date-picker
+            v-model="rentForm.meetTime"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            format="YYYY-MM-DD HH:mm"
+            placeholder="选择大致碰头时间，也可以聊好再定"
+            :disabled-date="disabledPastDate"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="给卖家留言（选填）">
+          <el-input
+            v-model="rentForm.remark"
+            type="textarea"
+            :rows="2"
+            maxlength="200"
+            show-word-limit
+            placeholder="例如：这周末要用，周六下午碰头可以吗"
+          />
+        </el-form-item>
+      </el-form>
+      <div class="rent-sum">
+        <div class="rs-row">
+          <span class="muted">租金（¥{{ Number(item?.rentPrice || 0).toFixed(2) }}/天 × {{ rentForm.days }} 天）</span>
+          <b>¥{{ rentTotal }}</b>
+        </div>
+        <div class="rs-row">
+          <span class="muted">押金（归还确认后退回余额）</span>
+          <b>¥{{ depositTotal }}</b>
+        </div>
+        <div class="rs-row rs-total">
+          <span>下单时在线支付合计</span>
+          <b>¥{{ grandTotal }}</b>
+        </div>
+        <div class="rs-row">
+          <span class="muted">我的钱包余额</span>
+          <span :class="balanceEnough ? 'bal-ok' : 'bal-low'">
+            ¥{{ walletBalance == null ? '--' : Number(walletBalance).toFixed(2) }}
+            <template v-if="!balanceEnough">
+              （还差 ¥{{ (Number(grandTotal) - Number(walletBalance)).toFixed(2) }}，
+              <a class="bal-link" @click="goWallet">去充值</a>）
+            </template>
+          </span>
+        </div>
+      </div>
+      <el-alert
+        v-if="balanceEnough"
+        type="info"
+        :closable="false"
+        show-icon
+        title="提交后将从钱包余额在线支付租金和押金；取消订单或当面拒收时全额原路退回余额。到期请及时归还，逾期费按日租金从押金中扣除（封顶押金）。"
+      />
+      <el-alert
+        v-else
+        type="error"
+        :closable="false"
+        show-icon
+        title="钱包余额不足，请先到「我的钱包」充值后再提交租借申请。"
+      />
+      <template #footer>
+        <el-button @click="rentVisible = false">取消</el-button>
+        <el-button v-if="!balanceEnough" type="warning" @click="goWallet">去充值</el-button>
+        <el-button type="primary" :loading="renting" :disabled="!balanceEnough" @click="submitRent">
+          支付 ¥{{ grandTotal }} 并提交
+        </el-button>
       </template>
     </el-dialog>
 
@@ -280,18 +389,41 @@ const submitting = ref(false)
 const sellerVisible = ref(false)
 const seller = ref(null)
 
-const points = ref([])
-const slots = ref([])
-const form = ref({ pointId: null, slotId: null, remark: '' })
+const form = ref({ meetPlace: '', meetTime: '', remark: '' })
 
 const swapVisible = ref(false)
 const candidates = ref([])
 const swapForm = ref({ giveItemId: null, priceDiff: 0 })
 
+const rentVisible = ref(false)
+const renting = ref(false)
+const rentForm = ref({ days: 3, meetPlace: '', meetTime: '', remark: '' })
+const walletBalance = ref(null)
+const rentTotal = computed(() => (Number(item.value?.rentPrice || 0) * (rentForm.value.days || 0)).toFixed(2))
+const depositTotal = computed(() => Number(item.value?.depositAmount || 0).toFixed(2))
+const grandTotal = computed(() => (Number(rentTotal.value) + Number(depositTotal.value)).toFixed(2))
+const balanceEnough = computed(
+  () => walletBalance.value != null && Number(walletBalance.value) >= Number(grandTotal.value)
+)
+
+async function loadWalletBalance() {
+  try {
+    const res = await api.wallet()
+    walletBalance.value = Number(res.data.balance || 0)
+  } catch {
+    walletBalance.value = null
+  }
+}
+
+function goWallet() {
+  rentVisible.value = false
+  router.push('/wallet')
+}
+
 const condMap = { 1: '全新', 2: '九成新', 3: '八成新', 4: '七成新及以下' }
 const conditionText = computed(() => condMap[item.value?.conditionLevel] || '')
 
-const statusMap = { 1: '待审核', 3: '已预定', 4: '已下架', 5: '已售出', 6: '审核未通过' }
+const statusMap = { 1: '待审核', 3: '已预定', 4: '已下架', 5: '已售出', 6: '审核未通过', 7: '租借中' }
 const statusText = computed(() => statusMap[item.value?.status] || '')
 
 function formatTime(t) {
@@ -302,12 +434,8 @@ function formatTime(t) {
 async function load() {
   loading.value = true
   try {
-    const [res, pts] = await Promise.all([
-      api.item(route.params.id),
-      api.pickupPoints().catch(() => ({ data: [] }))
-    ])
+    const res = await api.item(route.params.id)
     item.value = res.data
-    points.value = pts.data || []
     activeImg.value = res.data.images?.[0] || ''
   } finally {
     loading.value = false
@@ -343,15 +471,15 @@ function openOrder() {
       .catch(() => {})
     return
   }
-  form.value = { pointId: points.value[0]?.pointId || null, slotId: null, remark: '' }
-  if (form.value.pointId) loadSlots(form.value.pointId)
+  form.value = { meetPlace: '', meetTime: '', remark: '' }
   orderVisible.value = true
 }
 
-async function loadSlots(pointId) {
-  form.value.slotId = null
-  const res = await api.pickupSlots(pointId, 4)
-  slots.value = (res.data.slots || []).filter((s) => s.available > 0)
+// 约定碰头时间不允许选今天以前的日期
+function disabledPastDate(date) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return date.getTime() < today.getTime()
 }
 
 async function submitOrder() {
@@ -359,8 +487,8 @@ async function submitOrder() {
   try {
     const res = await api.createOrder({
       itemId: item.value.itemId,
-      pointId: form.value.pointId,
-      slotId: form.value.slotId,
+      meetPlace: form.value.meetPlace?.trim() || undefined,
+      meetTime: form.value.meetTime || undefined,
       bargainId: item.value.bargainId || undefined,
       remark: form.value.bargainId ? '按议价成交' : form.value.remark
     })
@@ -369,6 +497,51 @@ async function submitOrder() {
     router.push(`/order/${res.data.orderId}`)
   } finally {
     submitting.value = false
+  }
+}
+
+function openRent() {
+  if (!userStore.isLogin) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (userStore.user?.authStatus !== 2) {
+    ElMessageBox.confirm('租借前需完成实名认证，是否现在去认证？', '需要实名认证', {
+      confirmButtonText: '去认证',
+      cancelButtonText: '稍后'
+    })
+      .then(() => router.push('/profile'))
+      .catch(() => {})
+    return
+  }
+  rentForm.value = { days: 3, meetPlace: '', meetTime: '', remark: '' }
+  loadWalletBalance()
+  rentVisible.value = true
+}
+
+async function submitRent() {
+  if (!rentForm.value.days || rentForm.value.days < 1) {
+    ElMessage.warning('请选择租期')
+    return
+  }
+  if (!balanceEnough.value) {
+    ElMessage.warning('钱包余额不足，请先充值')
+    return
+  }
+  renting.value = true
+  try {
+    const res = await api.rentOrder({
+      itemId: item.value.itemId,
+      days: rentForm.value.days,
+      meetPlace: rentForm.value.meetPlace?.trim() || undefined,
+      meetTime: rentForm.value.meetTime || undefined,
+      remark: rentForm.value.remark
+    })
+    rentVisible.value = false
+    ElMessage.success(`已在线支付 ¥${grandTotal.value}（租金 + 押金），等待卖家确认`)
+    router.push(`/order/${res.data.orderId}`)
+  } finally {
+    renting.value = false
   }
 }
 
@@ -957,5 +1130,105 @@ onMounted(load)
     grid-template-columns: 1fr;
     gap: 22px;
   }
+}
+
+/* ---- 租借 ---- */
+.rent-box {
+  margin: 14px 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fdf7ea;
+  border: 1px solid #efdcb6;
+}
+
+.rent-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rent-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #8c6b2f;
+  background: #f4e3c1;
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+
+.rent-price {
+  font-size: 21px;
+  font-weight: 700;
+  color: #b0803a;
+}
+
+.rent-price em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 2px;
+  color: var(--ink-2);
+}
+
+.rent-note {
+  font-size: 12px;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+.rent-btn {
+  color: #8c6b2f;
+  border-color: #d9bc82;
+  background: #fdf7ea;
+}
+
+.rent-btn:hover {
+  color: #6f5320;
+  border-color: #b0803a;
+  background: #f9eed8;
+}
+
+.rent-sum {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f6f8f6;
+  font-size: 13px;
+}
+
+.rs-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+
+.rs-total {
+  border-top: 1px dashed #d8e0da;
+  margin-top: 6px;
+  padding-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rs-total b {
+  color: #b0803a;
+  font-size: 17px;
+}
+
+.bal-ok {
+  color: #2f6b4c;
+  font-weight: 600;
+}
+
+.bal-low {
+  color: #c0392b;
+  font-weight: 600;
+}
+
+.bal-link {
+  color: #b0803a;
+  text-decoration: underline;
+  cursor: pointer;
 }
 </style>

@@ -55,7 +55,6 @@ export const api = {
 
   // 公共
   categories: () => http.get('/categories'),
-  pickupPoints: () => http.get('/pickup-points'),
   announcements: () => http.get('/announcements'),
   publicStats: () => http.get('/stats/public'),
   userProfile: (id) => http.get(`/users/${id}/profile`),
@@ -63,6 +62,12 @@ export const api = {
     const fd = new FormData()
     fd.append('file', file)
     return http.post('/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+  // 注册页证件照上传：此时尚未登录，走免登录的专用上传入口
+  uploadCard: (file) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return http.post('/upload/card', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
 
   // 物品
@@ -81,25 +86,37 @@ export const api = {
 
   // 订单
   createOrder: (data) => http.post('/orders', data),
+  rentOrder: (data) => http.post('/orders/rent', data),
+  applyReturn: (id) => http.post(`/orders/${id}/return-apply`),
+  confirmReturn: (id) => http.post(`/orders/${id}/return-confirm`),
   orders: (params) => http.get('/orders', { params }),
   order: (id) => http.get(`/orders/${id}`),
   confirmOrder: (id) => http.put(`/orders/${id}/confirm`),
   cancelOrder: (id, reason) => http.put(`/orders/${id}/cancel`, { reason }),
   deliverOrder: (id, data) => http.post(`/orders/${id}/deliver`, data),
-  pickupOrder: (id, code) => http.post(`/orders/${id}/pickup`, { code }),
+  // 当面验货签收：acceptResult 1 完好 / 2 质量拒收(无影响) / 3 不想要拒收(卖家可差评)
+  pickupOrder: (id, data) => http.post(`/orders/${id}/pickup`, data),
+  sellerConfirm: (id, data) => http.post(`/orders/${id}/seller-confirm`, data),
+  refuseReview: (id, data) => http.post(`/orders/${id}/refuse-review`, data),
   reviewOrder: (id, data) => http.post(`/orders/${id}/review`, data),
+
+  // 钱包（租借租金与押金线上结算）
+  wallet: () => http.get('/wallet'),
+  walletRecords: (params) => http.get('/wallet/records', { params }),
+  rechargeWallet: (amount) => http.post('/wallet/recharge', { amount }),
 
   // 管理端
   adminStats: () => http.get('/admin/stats'),
   adminItems: (params) => http.get('/admin/items', { params }),
   auditItem: (id, data) => http.put(`/admin/items/${id}/audit`, data),
-  adminAuths: (params) => http.get('/admin/auths', { params }),
   auditAuth: (id, data) => http.put(`/admin/auths/${id}/audit`, data),
+  adminAiAudits: (params) => http.get('/admin/ai-audits', { params }),
+  adminAiAuditStats: () => http.get('/admin/ai-audits/stats'),
   adminUsers: (params) => http.get('/admin/users', { params }),
   banUser: (id, data) => http.put(`/admin/users/${id}/status`, data),
   adminOrders: (params) => http.get('/admin/orders', { params }),
-  pickupPreview: (code) => http.get('/admin/pickup/preview', { params: { code } }),
-  pickupVerify: (code) => http.post('/admin/pickup/verify', { code }),
+  adminCommissions: (params) => http.get('/admin/commissions', { params }),
+  adminCommissionSummary: () => http.get('/admin/commissions/summary'),
   adminAnnouncements: () => http.get('/admin/announcements'),
   saveAnnouncement: (data) => http.post('/admin/announcements', data),
   deleteAnnouncement: (id) => http.delete(`/admin/announcements/${id}`),
@@ -116,9 +133,7 @@ export const api = {
   chatBargains: (id) => http.get(`/chat/sessions/${id}/bargains`),
   respondBargain: (bargainId, data) => http.put(`/chat/bargains/${bargainId}/respond`, data),
 
-  // ---------------- 迭代 2：自提时段 ----------------
-  pickupSlots: (pointId, days = 3) => http.get(`/pickup-points/${pointId}/slots`, { params: { days } }),
-  changeOrderSlot: (id, slotId) => http.put(`/orders/${id}/slot`, { slotId }),
+  // ---------------- 迭代 2：催签收 ----------------
   urgeOrder: (id) => http.post(`/orders/${id}/urge`),
   orderTimeline: (id) => http.get(`/orders/${id}/timeline`),
 
@@ -133,25 +148,14 @@ export const api = {
   reportTarget: (data) => http.post('/tickets/reports', data),
 
   // ---------------- 迭代 2：管理端治理 ----------------
-  pickupOverview: () => http.get('/admin/pickup/overview'),
-  pickupPending: (params) => http.get('/admin/pickup/pending', { params }),
-  adminRemind: (orderId) => http.post(`/admin/pickup/${orderId}/remind`),
-  adminDispose: (orderId, data) => http.post(`/admin/pickup/${orderId}/dispose`, data),
-  expireScan: () => http.post('/admin/pickup/expire-scan'),
   adminTickets: (params) => http.get('/admin/tickets', { params }),
   adminTicketDetail: (id) => http.get(`/admin/tickets/${id}`),
   handleTicket: (id, data) => http.put(`/admin/tickets/${id}/handle`, data),
   adminReports: (params) => http.get('/admin/reports', { params }),
   handleReport: (id, data) => http.put(`/admin/reports/${id}/handle`, data),
-  adminSlots: (params) => http.get('/admin/pickup-slots', { params }),
-  genSlots: (data) => http.post('/admin/pickup-slots', data),
-  deleteSlot: (id) => http.delete(`/admin/pickup-slots/${id}`),
   adminCategories: () => http.get('/admin/categories'),
   saveCategory: (data) => http.post('/admin/categories', data),
   deleteCategory: (id) => http.delete(`/admin/categories/${id}`),
-  adminPoints: () => http.get('/admin/pickup-points'),
-  savePoint: (data) => http.post('/admin/pickup-points', data),
-  disablePoint: (id) => http.delete(`/admin/pickup-points/${id}`),
   creditRules: () => http.get('/admin/credit-rules'),
   saveCreditRule: (id, data) => http.put(`/admin/credit-rules/${id}`, data),
 
@@ -168,7 +172,8 @@ export const api = {
   closeDemand: (id) => http.put(`/demands/${id}/close`),
   respondDemand: (id, data) => http.post(`/demands/${id}/respond`, data),
   myCredit: () => http.get('/credit/me'),
-  userCredit: (userId) => http.get(`/credit/users/${userId}`)
+  userCredit: (userId) => http.get(`/credit/users/${userId}`),
+  checkin: () => http.post('/credit/checkin')
 }
 
 /** 图片地址：/uploads/xx.svg -> 完整地址 */

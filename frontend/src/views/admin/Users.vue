@@ -32,10 +32,10 @@
       </el-table-column>
       <el-table-column label="学号" prop="studentNo" width="120" />
       <el-table-column label="手机号" prop="phone" width="130" />
-      <el-table-column label="角色" width="90">
+      <el-table-column label="账号类型" width="100">
         <template #default="{ row }">
-          <el-tag :type="row.role === 9 ? 'danger' : row.role === 2 ? 'success' : 'primary'" size="small" effect="light">
-            {{ { 1: '买家', 2: '卖家', 9: '管理员' }[row.role] }}
+          <el-tag :type="row.role === 9 ? 'danger' : 'primary'" size="small" effect="light">
+            {{ row.role === 9 ? '管理员' : '普通用户' }}
           </el-tag>
         </template>
       </el-table-column>

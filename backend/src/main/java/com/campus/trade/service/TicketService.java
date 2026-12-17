@@ -27,6 +27,7 @@ public class TicketService {
 
     private final TicketMapper ticketMapper;
     private final TicketLogMapper ticketLogMapper;
+    private final TicketEvidenceMapper ticketEvidenceMapper;
     private final ReportMapper reportMapper;
     private final OrderMapper orderMapper;
     private final ItemMapper itemMapper;

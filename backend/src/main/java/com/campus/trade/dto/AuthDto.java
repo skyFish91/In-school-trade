@@ -23,8 +23,16 @@ public class AuthDto {
             @Size(min = 6, max = 32, message = "密码长度 6-32 位")
             String password,
 
-            /** 1 买家 2 卖家，不传默认买家 */
-            Integer role
+            /** 历史字段：早期版本的买卖身份选择，现已忽略（所有账号都可买可卖） */
+            Integer role,
+
+            /** 注册时同步提交的实名信息（可选：填了就走 AI 实名审核） */
+            @Size(max = 32, message = "真实姓名最长 32 字")
+            String realName,
+
+            /** 证件照 / 学生证照片地址（注册时随实名信息一起提交） */
+            @Size(max = 255, message = "证件照地址过长")
+            String cardImageUrl
     ) {}
 
     public record LoginReq(

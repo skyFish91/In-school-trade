@@ -1,6 +1,7 @@
 package com.campus.trade.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.trade.common.BizException;
@@ -15,6 +16,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -35,7 +38,10 @@ import java.util.stream.Collectors;
 public class OrderService {
 
     public static final int WAIT_CONFIRM = 0, RESERVED = 1, DELIVERED = 2,
-            FINISHED = 3, CANCELLED = 4, FROZEN = 5;
+            FINISHED = 3, CANCELLED = 4, FROZEN = 5, RENTING = 6, RETURNING = 7;
+
+    /** 交易类型：4 物品租借（1 现金购买 2 以物换物 3 换物+差价） */
+    public static final int TRADE_RENT = 4;
 
     private static final DateTimeFormatter NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
@@ -54,9 +60,31 @@ public class OrderService {
     private final SlotService slotService;
     private final NotificationService notificationService;
     private final CreditService creditService;
+    private final WalletService walletService;
 
     @Value("${campus.pickup.code-expire-hours:72}")
     private long codeExpireHours;
+
+    /**
+     * 原子锁定物品：仅当物品仍为「在售」时才置为「已预定」。
+     * 影响行数为 0 说明物品已被其他买家抢先锁定，抛异常并由事务回滚本次下单，
+     * 从根本上避免「一物二卖」。调用方需处于事务中且已做前置校验。
+     */
+    private void lockItemAtomic(Long itemId) {
+        LambdaUpdateWrapper<Item> uw = Wrappers.<Item>lambdaUpdate()
+                .eq(Item::getItemId, itemId)
+                .eq(Item::getStatus, ItemService.ON_SALE)
+                .set(Item::getStatus, ItemService.RESERVED)
+                .set(Item::getUpdatedAt, LocalDateTime.now());
+        int rows = itemMapper.update(null, uw);
+        if (rows == 0) {
+            throw new BizException("手慢了，该物品已被其他同学预定");
+        }
+    }
+
+    /** 平台抽成费率：0.05 表示成交金额的 5% */
+    @Value("${campus.commission.rate:0.05}")
+    private BigDecimal commissionRate;
 
     // ------------------------------------------------------------------ 下单
 
@@ -82,6 +110,8 @@ public class OrderService {
         if (buyer.getStatus() != null && buyer.getStatus() == 1) {
             throw BizException.forbidden("账号已被封禁，无法下单");
         }
+        // 信用分受限（< 60）时禁止下单购买
+        creditService.assertNotRestricted(buyer, "下单购买");
 
         // 同一买家对同一物品存在未完结订单时不允许重复下单
         Long dup = orderMapper.selectCount(Wrappers.<Order>lambdaQuery()
@@ -102,7 +132,15 @@ public class OrderService {
         o.setStatus(WAIT_CONFIRM);
         o.setPayStatus(0);
 
-        // 自提点 / 时段（B09 / S07）
+        // 约定碰头地点 / 时间（面对面交付：双方自行协商，选填）
+        if (req.meetPlace() != null && !req.meetPlace().isBlank()) {
+            o.setMeetPlace(req.meetPlace().trim());
+        }
+        if (req.meetTime() != null) {
+            o.setMeetTime(req.meetTime());
+        }
+
+        // 历史字段：自提点 / 时段（B09 / S07，新版界面不再传，保留兼容旧接口）
         if (req.pointId() != null) {
             PickupPoint p = pickupPointMapper.selectById(req.pointId());
             if (p == null || (p.getStatus() != null && p.getStatus() == 0)) {
@@ -149,17 +187,124 @@ public class OrderService {
             o.setAmount(b.getPrice());
         }
 
-        orderMapper.insert(o);
+        // 原子锁定物品：并发下只有一个买家能把「在售」改成「已预定」，其余回滚
+        lockItemAtomic(item.getItemId());
 
-        // 物品锁定
-        item.setStatus(ItemService.RESERVED);
-        item.setUpdatedAt(LocalDateTime.now());
-        itemMapper.updateById(item);
+        orderMapper.insert(o);
 
         writeLog(o.getOrderId(), null, WAIT_CONFIRM, buyerId,
                 req.remark() == null || req.remark().isBlank() ? "买家提交预定" : "买家提交预定：" + req.remark());
         notificationService.send(item.getSellerId(), "ORDER", "收到新的预定",
                 buyer.getNickname() + " 预定了「" + item.getTitle() + "」，请及时确认", "/order/" + o.getOrderId());
+        return o.getOrderId();
+    }
+
+    /**
+     * 提交租借申请：物品须开启租借且在售；租金合计 = 日租金 × 租期，押金按物品当前配置快照。
+     * 后续流程复用 卖家确认 → 投放 → 当面验货签收，签收后进入「租借中」而非直接完成。
+     */
+    @Transactional
+    public Long createRent(Long buyerId, OrderDto.RentReq req) {
+        Item item = itemMapper.selectById(req.itemId());
+        if (item == null) {
+            throw BizException.notFound("物品不存在");
+        }
+        if (item.getSellerId().equals(buyerId)) {
+            throw new BizException("不能租借自己发布的物品");
+        }
+        if (item.getRentEnabled() == null || item.getRentEnabled() != 1
+                || item.getRentPrice() == null || item.getRentPrice().signum() <= 0) {
+            throw new BizException("该物品未开启租借");
+        }
+        if (item.getStatus() != ItemService.ON_SALE) {
+            throw new BizException("该物品当前不可租借（状态：" + itemStatusText(item.getStatus()) + "）");
+        }
+        User buyer = userMapper.selectById(buyerId);
+        if (buyer == null) {
+            throw BizException.notFound("用户不存在");
+        }
+        if (buyer.getAuthStatus() == null || buyer.getAuthStatus() != 2) {
+            throw new BizException(40010, "请先完成实名认证后再下单");
+        }
+        if (buyer.getStatus() != null && buyer.getStatus() == 1) {
+            throw BizException.forbidden("账号已被封禁，无法下单");
+        }
+        // 信用分受限（< 60）时禁止下单租借
+        creditService.assertNotRestricted(buyer, "下单租借");
+        Long dup = orderMapper.selectCount(Wrappers.<Order>lambdaQuery()
+                .eq(Order::getItemId, item.getItemId())
+                .eq(Order::getBuyerId, buyerId)
+                .in(Order::getStatus, WAIT_CONFIRM, RESERVED, DELIVERED, RENTING, RETURNING));
+        if (dup > 0) {
+            throw new BizException("你已对该物品提交过申请，请勿重复操作");
+        }
+
+        int days = req.days();
+        BigDecimal rent = item.getRentPrice().multiply(BigDecimal.valueOf(days)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal deposit = item.getDepositAmount() == null ? BigDecimal.ZERO : item.getDepositAmount();
+
+        Order o = new Order();
+        o.setOrderNo(generateOrderNo());
+        o.setItemId(item.getItemId());
+        o.setBuyerId(buyerId);
+        o.setSellerId(item.getSellerId());
+        o.setTradeType(TRADE_RENT);
+        o.setAmount(rent);
+        o.setStatus(WAIT_CONFIRM);
+        o.setPayStatus(0);
+        o.setRentDays(days);
+        o.setRentPrice(item.getRentPrice());
+        o.setDepositAmount(deposit);
+
+        // 约定碰头地点 / 时间（面对面交付：双方自行协商，选填）
+        if (req.meetPlace() != null && !req.meetPlace().isBlank()) {
+            o.setMeetPlace(req.meetPlace().trim());
+        }
+        if (req.meetTime() != null) {
+            o.setMeetTime(req.meetTime());
+        }
+
+        if (req.pointId() != null) {
+            PickupPoint p = pickupPointMapper.selectById(req.pointId());
+            if (p == null || (p.getStatus() != null && p.getStatus() == 0)) {
+                throw BizException.param("自提点不存在或已停用");
+            }
+            o.setPointId(req.pointId());
+        }
+        if (req.slotId() != null) {
+            PickupSlot slot = pickupSlotMapper.selectById(req.slotId());
+            if (slot == null) throw BizException.param("自提时段不存在");
+            if (o.getPointId() != null && !slot.getPointId().equals(o.getPointId())) {
+                throw BizException.param("时段与自提点不匹配");
+            }
+            if (!slot.getSlotDate().isAfter(LocalDate.now().minusDays(1))) {
+                throw BizException.param("不能选择已过去的时段");
+            }
+            slotService.acquire(req.slotId());
+            o.setSlotId(req.slotId());
+            if (o.getPointId() == null) o.setPointId(slot.getPointId());
+        }
+
+        // 原子锁定物品：并发下只有一个租借申请能把「在售」改成「已预定」，其余回滚
+        lockItemAtomic(item.getItemId());
+
+        orderMapper.insert(o);
+
+        // 线上结算：租金 + 押金从买家余额一次性支付，余额不足直接抛异常并回滚下单（含物品锁）
+        BigDecimal payable = rent.add(deposit).setScale(2, RoundingMode.HALF_UP);
+        walletService.pay(buyerId, payable, o.getOrderId(),
+                "租借预付：租金 ¥" + rent + " + 押金 ¥" + deposit);
+        o.setPayStatus(1);
+        o.setUpdatedAt(LocalDateTime.now());
+        orderMapper.updateById(o);
+
+        writeLog(o.getOrderId(), null, WAIT_CONFIRM, buyerId,
+                "买家提交租借申请：租期 " + days + " 天，租金 ¥" + rent + "，押金 ¥" + deposit
+                        + "；已在线支付 ¥" + payable
+                        + (req.remark() == null || req.remark().isBlank() ? "" : "；留言：" + req.remark()));
+        notificationService.send(item.getSellerId(), "ORDER", "收到新的租借申请",
+                buyer.getNickname() + " 想租「" + item.getTitle() + "」" + days + " 天，请及时确认",
+                "/order/" + o.getOrderId());
         return o.getOrderId();
     }
 
@@ -223,6 +368,8 @@ public class OrderService {
         int from = o.getStatus();
         o.setStatus(CANCELLED);
         o.setUpdatedAt(LocalDateTime.now());
+        // 租借单取消：已在线支付的租金+押金原路退回买家余额
+        BigDecimal refunded = refundRentPrepay(o);
         orderMapper.updateById(o);
 
         // 释放时段名额（S07）
@@ -247,60 +394,34 @@ public class OrderService {
 
         // 主动取消一方扣信用分
         creditService.change(userId, CreditService.ORDER_CANCEL, "ORDER", orderId);
-        writeLog(orderId, from, CANCELLED, userId,
-                (isBuyer ? "买家" : "卖家") + "取消订单" + (reason == null || reason.isBlank() ? "" : "：" + reason));
+        String cancelText = (isBuyer ? "买家" : "卖家") + "取消订单"
+                + (reason == null || reason.isBlank() ? "" : "：" + reason)
+                + (refunded.signum() > 0 ? "；已在线支付的 ¥" + refunded + " 原路退回买家余额" : "");
+        writeLog(orderId, from, CANCELLED, userId, cancelText);
         Long peer = isBuyer ? o.getSellerId() : o.getBuyerId();
-        notificationService.send(peer, "ORDER", "订单已取消",
-                (isBuyer ? "买家" : "卖家") + "取消了订单" + (reason == null || reason.isBlank() ? "" : "：" + reason),
-                "/order/" + orderId);
+        notificationService.send(peer, "ORDER", "订单已取消", cancelText, "/order/" + orderId);
+        if (refunded.signum() > 0 && !isBuyer) {
+            notificationService.send(o.getBuyerId(), "WALLET", "租借预付款已退回",
+                    "卖家取消了租借订单，已在线支付的 ¥" + refunded + " 已原路退回你的钱包余额", "/wallet");
+        }
     }
 
-    /** 卖家催取（S10）：提醒买家尽快到自提点取件 */
+    /** 卖家催签收（S10）：提醒买家尽快碰头验货签收 */
     public void urge(Long sellerId, Long orderId) {
         Order o = mustGet(orderId);
         if (!o.getSellerId().equals(sellerId)) {
-            throw BizException.forbidden("只有卖家可以催取");
+            throw BizException.forbidden("只有卖家可以催签收");
         }
         if (o.getStatus() != DELIVERED) {
-            throw new BizException("只有已投放待取件的订单可以催取");
+            throw new BizException("只有待收货的订单可以催签收");
         }
         DeliveryRecord dr = deliveryRecordMapper.selectOne(Wrappers.<DeliveryRecord>lambdaQuery()
                 .eq(DeliveryRecord::getOrderId, orderId).last("limit 1"));
         long hours = dr == null || dr.getDeliveredAt() == null ? 0
                 : java.time.Duration.between(dr.getDeliveredAt(), LocalDateTime.now()).toHours();
-        writeLog(orderId, DELIVERED, DELIVERED, sellerId, "卖家催取（已投放 " + hours + " 小时）");
-        notificationService.send(o.getBuyerId(), "PICKUP", "卖家提醒你尽快取件",
-                "订单已投放 " + hours + " 小时，请尽快到自提点凭码取件", "/order/" + orderId);
-    }
-
-    /** 改约自提时段（S07）：买卖双方都可改，需在投放前 */
-    @Transactional
-    public Map<String, Object> changeSlot(Long uid, Long orderId, Long slotId) {
-        Order o = mustGet(orderId);
-        if (!o.getBuyerId().equals(uid) && !o.getSellerId().equals(uid)) {
-            throw BizException.forbidden("无权修改该订单");
-        }
-        if (o.getStatus() != WAIT_CONFIRM && o.getStatus() != RESERVED) {
-            throw new BizException("当前状态不可改约时段（" + statusText(o.getStatus()) + "）");
-        }
-        PickupSlot slot = pickupSlotMapper.selectById(slotId);
-        if (slot == null) throw BizException.notFound("时段不存在");
-        if (o.getPointId() != null && !slot.getPointId().equals(o.getPointId())) {
-            throw BizException.param("时段与约定自提点不一致");
-        }
-        Long old = o.getSlotId();
-        slotService.acquire(slotId);
-        o.setSlotId(slotId);
-        o.setUpdatedAt(LocalDateTime.now());
-        orderMapper.updateById(o);
-        slotService.release(old);
-        writeLog(orderId, o.getStatus(), o.getStatus(), uid,
-                "改约自提时段为 " + slot.getSlotDate() + " " + slot.getStartTime() + "-" + slot.getEndTime());
-        Long peer = o.getBuyerId().equals(uid) ? o.getSellerId() : o.getBuyerId();
-        notificationService.send(peer, "ORDER", "订单时段已调整",
-                "订单改约到 " + slot.getSlotDate() + " " + slot.getStartTime() + "-" + slot.getEndTime(),
-                "/order/" + orderId);
-        return Map.of("orderId", orderId, "slotId", slotId);
+        writeLog(orderId, DELIVERED, DELIVERED, sellerId, "卖家催签收（已交付 " + hours + " 小时）");
+        notificationService.send(o.getBuyerId(), "ORDER", "卖家提醒你尽快验货签收",
+                "订单已交付 " + hours + " 小时，请与卖家碰头验货并凭码签收", "/order/" + orderId);
     }
 
     // ---------------------------------------------------------- 换物转订单（Sprint 3）
@@ -319,6 +440,8 @@ public class OrderService {
         if (!give.getSellerId().equals(buyerId)) {
             throw BizException.param("只能用自己的物品参与换物");
         }
+        // 信用分受限（< 60）时禁止换物成交
+        creditService.assertNotRestricted(userMapper.selectById(buyerId), "发起换物");
         if (want.getStatus() != ItemService.ON_SALE || give.getStatus() != ItemService.ON_SALE) {
             throw new BizException("换物物品当前不在售，无法成交");
         }
@@ -399,14 +522,27 @@ public class OrderService {
     public String deliver(Long sellerId, Long orderId, OrderDto.DeliverReq req) {
         Order o = mustGet(orderId);
         if (!o.getSellerId().equals(sellerId)) {
-            throw BizException.forbidden("只有卖家可以登记投放");
+            throw BizException.forbidden("只有卖家可以登记交付");
         }
         if (o.getStatus() != RESERVED) {
-            throw new BizException("只有已预定状态才能登记投放（当前：" + statusText(o.getStatus()) + "）");
+            throw new BizException("只有已预定状态才能登记交付（当前：" + statusText(o.getStatus()) + "）");
         }
-        PickupPoint point = pickupPointMapper.selectById(req.pointId());
-        if (point == null || (point.getStatus() != null && point.getStatus() == 0)) {
+        // 面对面交付不绑定固定点位：历史接口若传了 pointId 仍校验；不传则用双方约定的碰头地点
+        PickupPoint point = req.pointId() == null ? null : pickupPointMapper.selectById(req.pointId());
+        if (req.pointId() != null && (point == null || (point.getStatus() != null && point.getStatus() == 0))) {
             throw BizException.param("自提点不存在或已停用");
+        }
+        // 交付时卖家可补充/确认约定碰头地点，优先于下单时填的地点
+        String meetPlace = req.meetPlace() == null ? null : req.meetPlace().trim();
+        if (meetPlace != null && !meetPlace.isEmpty()) {
+            o.setMeetPlace(meetPlace);
+        }
+        if (req.meetTime() != null) {
+            o.setMeetTime(req.meetTime());
+        }
+        String meetText = o.getMeetPlace();
+        if (meetText == null || meetText.isBlank()) {
+            meetText = point != null ? point.getName() : "双方当面协商地点";
         }
 
         DeliveryRecord rec = new DeliveryRecord();
@@ -414,7 +550,7 @@ public class OrderService {
         rec.setPointId(req.pointId());
         rec.setPhotoUrl(req.photoUrl());
         rec.setWatermarkTime(LocalDateTime.now());
-        rec.setWatermarkLbs(point.getBuilding());
+        rec.setWatermarkLbs(meetText.length() > 60 ? meetText.substring(0, 60) : meetText);
         rec.setDeliveredAt(LocalDateTime.now());
         deliveryRecordMapper.insert(rec);
 
@@ -424,11 +560,11 @@ public class OrderService {
         o.setUpdatedAt(LocalDateTime.now());
         orderMapper.updateById(o);
         writeLog(orderId, RESERVED, DELIVERED, sellerId,
-                "卖家投放至「" + point.getName() + "」，取件码已下发");
-        notificationService.send(o.getBuyerId(), "PICKUP", "物品已到自提点",
-                "「" + (itemMapper.selectById(o.getItemId()) == null ? "物品"
-                        : itemMapper.selectById(o.getItemId()).getTitle())
-                        + "」已投放到「" + point.getName() + "」，取件码 " + code, "/order/" + orderId);
+                "卖家登记当面交付（碰头地点：" + meetText + "），取件码已下发");
+        Item item = itemMapper.selectById(o.getItemId());
+        String title = item == null ? "物品" : item.getTitle();
+        notificationService.send(o.getBuyerId(), "PICKUP", "卖家已登记交付，请碰头验货",
+                "「" + title + "」约定在「" + meetText + "」碰头，取件码 " + code + "，请当面验货后签收", "/order/" + orderId);
         return code;
     }
 
@@ -458,21 +594,117 @@ public class OrderService {
         return code;
     }
 
-    // ------------------------------------------------------------------ 核销
+    // ------------------------------------------------------------------ 面对面验货签收
 
+    /** 验收结论：1 完好签收 2 质量拒收（买家无影响） 3 不想要拒收（卖家可差评） */
+    public static final int ACCEPT_OK = 1, ACCEPT_QUALITY = 2, ACCEPT_UNWANTED = 3;
+
+    /**
+     * 买家当面验货并提交结论（面对面交付）。
+     * 新流程：买家负责验货并登记结论，卖家负责输码确认完成。
+     *  - 完好签收：仅登记「买家已验货完好」，订单仍停在待收货，等卖家输入取件码才真正完成；
+     *  - 质量拒收：对买家无任何影响，订单立即退回卖家重新上架（无需卖家输码）；
+     *  - 不想要拒收：同质量拒收退回卖家，且标记卖家可对买家评价一次差评。
+     * 取件码只作为碰头凭证，是否完成交易由「买家验货完好 + 卖家输码」两步共同决定。
+     */
     @Transactional
-    public void pickup(Long buyerId, Long orderId, String code) {
+    public void pickup(Long buyerId, Long orderId, OrderDto.PickupReq req) {
         Order o = mustGet(orderId);
         if (!o.getBuyerId().equals(buyerId)) {
-            throw BizException.forbidden("只有买家可以核销取件");
+            throw BizException.forbidden("只有买家可以验货签收");
         }
         if (o.getStatus() != DELIVERED) {
-            throw new BizException("当前状态不可取件（" + statusText(o.getStatus()) + "）");
+            throw new BizException("当前状态不可验货签收（" + statusText(o.getStatus()) + "）");
         }
+
+        Integer result = req.acceptResult();
+        if (result == null || (result != ACCEPT_OK && result != ACCEPT_QUALITY && result != ACCEPT_UNWANTED)) {
+            throw BizException.param("请选择验货结论：完好签收 / 质量拒收 / 不想要拒收");
+        }
+        String remark = req.remark() == null ? "" : req.remark().trim();
+        LocalDateTime now = LocalDateTime.now();
+
+        // 原子占用订单状态：并发下只有一个验货请求能改走 DELIVERED，其余直接失败，避免重复处理。
+        LambdaUpdateWrapper<Order> occ = Wrappers.<Order>lambdaUpdate()
+                .eq(Order::getOrderId, orderId)
+                .eq(Order::getStatus, DELIVERED)
+                .set(Order::getUpdatedAt, now);
+        if (result == ACCEPT_OK) {
+            // 完好签收：仅记录买家已验货完好，订单状态保持待收货，等卖家输码确认完成
+            occ.set(Order::getAcceptStatus, ACCEPT_OK)
+               .set(Order::getAcceptedAt, now)
+               .set(Order::getAcceptRemark, remark);
+            if (orderMapper.update(null, occ) == 0) {
+                throw new BizException("该订单正在处理中或已被验货，请勿重复操作");
+            }
+            writeLog(orderId, DELIVERED, DELIVERED, buyerId,
+                    "买家当面验货完好，已登记签收结论，等待卖家输码确认完成"
+                            + (remark.isEmpty() ? "" : "；备注：" + remark));
+            notificationService.send(o.getSellerId(), "ORDER", "买家已验货完好，请输码完成交易",
+                    "买家当面验货完好，请把取件码在平台输入以完成交易。订单 #" + orderId, "/order/" + orderId);
+            return;
+        }
+
+        // 拒收：立即退回卖家重新上架，买家不受任何信用处罚，无需卖家输码
+        occ.set(Order::getStatus, CANCELLED)
+           .set(Order::getAcceptStatus, result)
+           .set(Order::getAcceptRemark, remark)
+           .set(Order::getRefuseReason, remark)
+           .set(Order::getReviewedBySeller, 0)
+           .set(Order::getAcceptedAt, now);
+        if (orderMapper.update(null, occ) == 0) {
+            throw new BizException("该订单正在处理中或已被验货，请勿重复操作");
+        }
+        o.setStatus(CANCELLED);
+        o.setAcceptStatus(result);
+        o.setAcceptRemark(remark);
+        o.setRefuseReason(remark);
+        o.setReviewedBySeller(0);
+        o.setAcceptedAt(now);
+        // 租借单拒收：已在线支付的租金+押金原路退回买家余额
+        BigDecimal refunded = refundRentPrepay(o);
+        orderMapper.updateById(o);
+
+        slotService.release(o.getSlotId());
+        releaseItemForCancel(o);
+
+        String label = result == ACCEPT_QUALITY ? "物品质量问题拒收" : "不想要了拒收";
+        writeLog(orderId, DELIVERED, CANCELLED, buyerId,
+                "买家当面验货后" + label + "，订单退回卖家，买家无信用影响"
+                        + (refunded.signum() > 0 ? "；已在线支付的 ¥" + refunded + " 原路退回买家余额" : "")
+                        + (remark.isEmpty() ? "" : "：" + remark));
+
+        if (result == ACCEPT_QUALITY) {
+            notificationService.send(o.getSellerId(), "ORDER", "买家因质量问题拒收",
+                    "买家当面验货发现质量问题拒收，物品已退回，请检查后重新上架"
+                            + (remark.isEmpty() ? "" : "。原因：" + remark), "/order/" + orderId);
+        } else {
+            notificationService.send(o.getSellerId(), "ORDER", "买家不想要了拒收",
+                    "买家当面验货后表示不想要而拒收，物品已退回，你可以在订单中对买家评价一次差评"
+                            + (remark.isEmpty() ? "" : "。原因：" + remark), "/order/" + orderId);
+        }
+    }
+
+    /** 卖家凭买家告知的取件码确认完成交易（SellerConfirmedCodeReq.code 必填）。
+     *  前置条件：买家已登记验货完好（acceptStatus = 1）。卖家无法绕过买家验货直接完成。 */
+    @Transactional
+    public void sellerConfirm(Long sellerId, Long orderId, String code) {
+        Order o = mustGet(orderId);
+        if (!o.getSellerId().equals(sellerId)) {
+            throw BizException.forbidden("只有卖家可以输码确认完成");
+        }
+        if (o.getStatus() != DELIVERED) {
+            throw new BizException("当前状态不可输码确认（" + statusText(o.getStatus()) + "）");
+        }
+        if (o.getAcceptStatus() == null || o.getAcceptStatus() != ACCEPT_OK) {
+            throw new BizException("买家尚未验货完好，不能输码完成");
+        }
+
+        // 校验取件码有效性
         PickupCode pc = pickupCodeMapper.selectOne(
                 Wrappers.<PickupCode>lambdaQuery().eq(PickupCode::getOrderId, orderId).last("limit 1"));
         if (pc == null) {
-            throw new BizException("取件码不存在，请联系卖家重新投放");
+            throw new BizException("取件码不存在，请重新登记交付");
         }
         if (pc.getStatus() != null && pc.getStatus() == 1) {
             throw new BizException("该取件码已被使用");
@@ -483,126 +715,277 @@ public class OrderService {
         if (pc.getExpireAt() != null && pc.getExpireAt().isBefore(LocalDateTime.now())) {
             pc.setStatus(2);
             pickupCodeMapper.updateById(pc);
-            throw new BizException("取件码已过期，请联系卖家重新登记投放");
+            throw new BizException("取件码已过期，请联系买家重新登记交付");
         }
-        if (!pc.getCode().equals(code.trim())) {
+        if (code == null || !pc.getCode().equals(code.trim())) {
             throw new BizException("取件码不正确");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+        int targetStatus = (o.getTradeType() != null && o.getTradeType() == TRADE_RENT) ? RENTING : FINISHED;
+        // 原子占用：只有卖家这一笔输码能把 DELIVERED 改走，避免重复结算/加信用
+        LambdaUpdateWrapper<Order> occ = Wrappers.<Order>lambdaUpdate()
+                .eq(Order::getOrderId, orderId)
+                .eq(Order::getStatus, DELIVERED)
+                .eq(Order::getAcceptStatus, ACCEPT_OK)
+                .set(Order::getStatus, targetStatus)
+                .set(Order::getUpdatedAt, now);
+        if (orderMapper.update(null, occ) == 0) {
+            throw new BizException("该订单正在处理中或已被确认，请勿重复操作");
+        }
+        o.setStatus(targetStatus);
+
+        // 消耗取件码
         pc.setStatus(1);
-        pc.setUsedAt(LocalDateTime.now());
+        pc.setUsedAt(now);
+        pc.setUsedBy(sellerId);
+        pc.setUsedWay(2); // 2 = 卖家输码确认（原枚举 2 管理员核销已停用，此处复用为卖家输码）
         pickupCodeMapper.updateById(pc);
 
+        String remark = o.getAcceptRemark() == null ? "" : o.getAcceptRemark();
+
+        if (o.getTradeType() != null && o.getTradeType() == TRADE_RENT) {
+            // 租借单：卖家输码确认后起租，进入「租借中」，到期归还后再结算
+            int days = o.getRentDays() == null ? 1 : o.getRentDays();
+            LocalDate due = now.toLocalDate().plusDays(days);
+            o.setStatus(RENTING);
+            o.setRentDueDate(due);
+            o.setUpdatedAt(now);
+            orderMapper.updateById(o);
+
+            Item item = itemMapper.selectById(o.getItemId());
+            if (item != null) {
+                item.setStatus(ItemService.RENTED);
+                item.setUpdatedAt(now);
+                itemMapper.updateById(item);
+            }
+            writeLog(orderId, DELIVERED, RENTING, sellerId,
+                    "卖家输码确认，买家验货完好起租：租期 " + days + " 天，应于 " + due + " 前归还"
+                            + (remark.isEmpty() ? "" : "；验货备注：" + remark));
+            notificationService.send(o.getBuyerId(), "ORDER", "卖家已确认，租借开始",
+                    "卖家已输入取件码确认，买家验货完好，租期 " + days + " 天，应于 " + due + " 前归还", "/order/" + orderId);
+            return;
+        }
+
+        // 普通单：卖家输码确认后完成
         o.setStatus(FINISHED);
-        o.setFinishedAt(LocalDateTime.now());
-        o.setUpdatedAt(LocalDateTime.now());
+        o.setFinishedAt(now);
+        o.setUpdatedAt(now);
+        settleCommission(o);
         orderMapper.updateById(o);
 
         Item item = itemMapper.selectById(o.getItemId());
         if (item != null) {
             item.setStatus(ItemService.SOLD);
-            item.setUpdatedAt(LocalDateTime.now());
+            item.setUpdatedAt(now);
+            itemMapper.updateById(item);
+        }
+        creditService.change(o.getBuyerId(), CreditService.ORDER_FINISH, "ORDER", orderId);
+        creditService.change(o.getSellerId(), CreditService.ORDER_FINISH, "ORDER", orderId);
+        writeLog(orderId, DELIVERED, FINISHED, sellerId, "卖家输码确认，买家验货完好，交易完成"
+                + (remark.isEmpty() ? "" : "；验货备注：" + remark));
+        notificationService.send(o.getBuyerId(), "ORDER", "交易已完成",
+                "卖家已输入取件码确认，买家验货完好，交易已完成，取件码已核销", "/order/" + orderId);
+    }
+
+    // ------------------------------------------------------------------ 租借归还
+
+    /** 租借单：买家申请归还（租借中 → 待归还确认） */
+    @Transactional
+    public void applyReturn(Long buyerId, Long orderId) {
+        Order o = mustGet(orderId);
+        if (!o.getBuyerId().equals(buyerId)) {
+            throw BizException.forbidden("只有买家可以申请归还");
+        }
+        if (o.getTradeType() == null || o.getTradeType() != TRADE_RENT) {
+            throw new BizException("只有租借订单可以归还");
+        }
+        if (o.getStatus() != RENTING) {
+            throw new BizException("当前状态不可归还（" + statusText(o.getStatus()) + "）");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        o.setStatus(RETURNING);
+        o.setReturnAppliedAt(now);
+        o.setUpdatedAt(now);
+        orderMapper.updateById(o);
+
+        writeLog(orderId, RENTING, RETURNING, buyerId, "买家申请归还物品，等待卖家确认收回");
+        notificationService.send(o.getSellerId(), "ORDER", "买家申请归还",
+                "买家申请归还租借的物品，请当面验收后确认收回", "/order/" + orderId);
+    }
+
+    /**
+     * 租借单：卖家确认收回。
+     * 逾期费 = 逾期天数 × 日租金（封顶押金）；押金退还 = 押金 - 逾期费；
+     * 订单完成、物品重新上架、按租金合计结算平台服务费（押金不计入抽成）。
+     */
+    @Transactional
+    public void confirmReturn(Long sellerId, Long orderId) {
+        Order o = mustGet(orderId);
+        if (!o.getSellerId().equals(sellerId)) {
+            throw BizException.forbidden("只有卖家可以确认收回");
+        }
+        if (o.getTradeType() == null || o.getTradeType() != TRADE_RENT) {
+            throw new BizException("只有租借订单可以确认收回");
+        }
+        if (o.getStatus() != RETURNING) {
+            throw new BizException("当前状态不可确认收回（" + statusText(o.getStatus()) + "）");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDate today = now.toLocalDate();
+        int overdueDays = 0;
+        if (o.getRentDueDate() != null && today.isAfter(o.getRentDueDate())) {
+            overdueDays = (int) java.time.temporal.ChronoUnit.DAYS.between(o.getRentDueDate(), today);
+        }
+        BigDecimal deposit = o.getDepositAmount() == null ? BigDecimal.ZERO : o.getDepositAmount();
+        BigDecimal daily = o.getRentPrice() != null ? o.getRentPrice()
+                : (o.getRentDays() != null && o.getRentDays() > 0 && o.getAmount() != null
+                ? o.getAmount().divide(BigDecimal.valueOf(o.getRentDays()), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+        BigDecimal overdueFee = daily.multiply(BigDecimal.valueOf(overdueDays)).setScale(2, RoundingMode.HALF_UP);
+        if (overdueFee.compareTo(deposit) > 0) {
+            overdueFee = deposit;
+        }
+        BigDecimal refund = deposit.subtract(overdueFee).setScale(2, RoundingMode.HALF_UP);
+
+        o.setStatus(FINISHED);
+        o.setFinishedAt(now);
+        o.setReturnedAt(now);
+        o.setOverdueDays(overdueDays);
+        o.setOverdueFee(overdueFee);
+        o.setDepositRefund(refund);
+        o.setUpdatedAt(now);
+        settleCommission(o);
+        orderMapper.updateById(o);
+
+        // 线上结算：买家押金退回余额；卖家获得租金（扣除平台服务费）及逾期费
+        BigDecimal rentIncome = o.getSellerIncome() == null ? BigDecimal.ZERO : o.getSellerIncome();
+        walletService.credit(o.getSellerId(), rentIncome, "RENT_INCOME", orderId,
+                "租借租金收入：租金 ¥" + o.getAmount() + "，扣除平台服务费 ¥" + o.getCommissionAmount());
+        if (overdueFee.signum() > 0) {
+            walletService.credit(o.getSellerId(), overdueFee, "OVERDUE_INCOME", orderId,
+                    "租借逾期费：逾期 " + overdueDays + " 天，从押金扣除");
+        }
+        walletService.credit(o.getBuyerId(), refund, "DEPOSIT_REFUND", orderId,
+                "租借押金退回" + (overdueFee.signum() > 0
+                        ? "（押金 ¥" + deposit + "，扣除逾期费 ¥" + overdueFee + "）" : "（按期归还）"));
+
+        Item item = itemMapper.selectById(o.getItemId());
+        if (item != null) {
+            // 归还后重新上架，可继续出售或出租
+            item.setStatus(ItemService.ON_SALE);
+            item.setUpdatedAt(now);
             itemMapper.updateById(item);
         }
 
         creditService.change(o.getBuyerId(), CreditService.ORDER_FINISH, "ORDER", orderId);
         creditService.change(o.getSellerId(), CreditService.ORDER_FINISH, "ORDER", orderId);
-        writeLog(orderId, DELIVERED, FINISHED, buyerId, "买家凭码取件成功，交易完成");
-    }
-
-    // ---------------------------------------------------------- 管理员核销
-
-    /**
-     * 管理员（自提点）扫码预览：只读，不消耗取件码。
-     * 返回订单与双方信息，供前台二次确认。
-     */
-    public Map<String, Object> adminPickupPreview(String code) {
-        PickupCode pc = findUsableCode(code);
-        Order o = mustGet(pc.getOrderId());
-        if (o.getStatus() != DELIVERED) {
-            throw new BizException("订单当前状态不可核销（" + statusText(o.getStatus()) + "）");
-        }
-        Item item = itemMapper.selectById(o.getItemId());
-        User buyer = userMapper.selectById(o.getBuyerId());
-        User seller = userMapper.selectById(o.getSellerId());
-
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("code", pc.getCode());
-        m.put("expireAt", pc.getExpireAt());
-        m.put("orderId", o.getOrderId());
-        m.put("orderNo", o.getOrderNo());
-        m.put("itemTitle", item != null ? item.getTitle() : "-");
-        m.put("amount", o.getAmount());
-        m.put("tradeType", o.getTradeType());
-        m.put("buyerNickname", buyer != null ? buyer.getNickname() : "-");
-        m.put("buyerStudentNo", buyer != null ? buyer.getStudentNo() : "-");
-        m.put("sellerNickname", seller != null ? seller.getNickname() : "-");
-        m.put("sellerStudentNo", seller != null ? seller.getStudentNo() : "-");
-        return m;
+        writeLog(orderId, RETURNING, FINISHED, sellerId,
+                "卖家确认收回，租借完成：租金 ¥" + o.getAmount()
+                        + (overdueDays > 0 ? "；逾期 " + overdueDays + " 天，扣押金 ¥" + overdueFee : "；按期归还")
+                        + "，退还押金 ¥" + refund + " 已退回买家余额");
+        notificationService.send(o.getBuyerId(), "ORDER", "卖家已确认收回",
+                "租借已完成，押金应退 ¥" + refund
+                        + (overdueDays > 0 ? "（逾期 " + overdueDays + " 天扣除 ¥" + overdueFee + "）" : "（按期归还）")
+                        + "，已原路退回你的钱包余额",
+                "/order/" + orderId);
+        notificationService.send(o.getSellerId(), "ORDER", "租借已完成",
+                "物品已收回并重新上架；租金 ¥" + o.getAmount() + "，平台服务费 ¥" + o.getCommissionAmount()
+                        + "，卖家实收 ¥" + o.getSellerIncome()
+                        + (overdueFee.signum() > 0 ? "，逾期费 ¥" + overdueFee : "")
+                        + " 已结算到钱包余额", "/order/" + orderId);
     }
 
     /**
-     * 管理员（自提点）凭码核销：校验码有效性与订单状态后完成交易。
-     * 与买家自助核销共用状态流转，但记录的操作者是管理员。
+     * 卖家对「不想要拒收」的买家评价一次差评（扣买家信用 3 分），一次性。
      */
     @Transactional
-    public Map<String, Object> adminPickup(Long adminId, String code) {
-        PickupCode pc = findUsableCode(code);
-        Order o = mustGet(pc.getOrderId());
-        if (o.getStatus() != DELIVERED) {
-            throw new BizException("订单当前状态不可核销（" + statusText(o.getStatus()) + "）");
+    public void refuseReview(Long sellerId, Long orderId, OrderDto.RefuseReviewReq req) {
+        Order o = mustGet(orderId);
+        if (!o.getSellerId().equals(sellerId)) {
+            throw BizException.forbidden("只有卖家可以评价拒收的买家");
+        }
+        if (o.getStatus() != CANCELLED || o.getAcceptStatus() == null || o.getAcceptStatus() != ACCEPT_UNWANTED) {
+            throw new BizException("只有「不想要拒收」的订单，卖家才能评价买家");
+        }
+        if (o.getReviewedBySeller() != null && o.getReviewedBySeller() == 1) {
+            throw new BizException("你已经评价过该买家了");
         }
 
-        pc.setStatus(1);
-        pc.setUsedAt(LocalDateTime.now());
-        pickupCodeMapper.updateById(pc);
+        Review r = new Review();
+        r.setOrderId(orderId);
+        r.setFromUserId(sellerId);
+        r.setToUserId(o.getBuyerId());
+        r.setScore(req.score());
+        r.setContent(req.content());
+        r.setVisible(1);
+        reviewMapper.insert(r);
 
-        o.setStatus(FINISHED);
-        o.setFinishedAt(LocalDateTime.now());
+        o.setReviewedBySeller(1);
         o.setUpdatedAt(LocalDateTime.now());
         orderMapper.updateById(o);
 
+        creditService.change(o.getBuyerId(), -3, "REVIEW", r.getReviewId());
+        writeLog(orderId, CANCELLED, CANCELLED, sellerId,
+                "卖家因买家不想要拒收，给出差评 " + req.score() + " 星，买家信用 -3");
+        notificationService.send(o.getBuyerId(), "REVIEW", "收到卖家差评",
+                "卖家因本次拒收评价了你：" + req.score() + " 星，信用 -3", "/order/" + orderId);
+    }
+
+    /** 取消/拒收后把主物品与换物回赠放回在售 */
+    private void releaseItemForCancel(Order o) {
         Item item = itemMapper.selectById(o.getItemId());
-        if (item != null) {
-            item.setStatus(ItemService.SOLD);
+        if (item != null && item.getStatus() == ItemService.RESERVED) {
+            item.setStatus(ItemService.ON_SALE);
             item.setUpdatedAt(LocalDateTime.now());
             itemMapper.updateById(item);
         }
-
-        creditService.change(o.getBuyerId(), CreditService.ORDER_FINISH, "ORDER", o.getOrderId());
-        creditService.change(o.getSellerId(), CreditService.ORDER_FINISH, "ORDER", o.getOrderId());
-        writeLog(o.getOrderId(), DELIVERED, FINISHED, adminId,
-                "自提点管理员核销取件码 " + pc.getCode() + "，交易完成");
-
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("orderId", o.getOrderId());
-        m.put("orderNo", o.getOrderNo());
-        m.put("itemTitle", item != null ? item.getTitle() : "-");
-        return m;
+        if (o.getGiveItemId() != null) {
+            Item give = itemMapper.selectById(o.getGiveItemId());
+            if (give != null && give.getStatus() == ItemService.RESERVED) {
+                give.setStatus(ItemService.ON_SALE);
+                give.setUpdatedAt(LocalDateTime.now());
+                itemMapper.updateById(give);
+            }
+        }
     }
 
-    /** 按码查找取件码记录并校验状态/有效期（预览与核销共用） */
-    private PickupCode findUsableCode(String code) {
-        if (code == null || code.trim().isEmpty()) {
-            throw new BizException("请输入取件码");
+    /**
+     * 订单成交（进入已完成）时结算平台服务费：
+     * 平台服务费 = 成交金额 × 配置费率（四舍五入到分），卖家实收 = 成交金额 - 平台服务费。
+     * 换物单金额为 0，服务费自然为 0；拒收/取消订单不会调用本方法。
+     */
+    private void settleCommission(Order o) {
+        BigDecimal amount = o.getAmount() == null ? BigDecimal.ZERO : o.getAmount();
+        BigDecimal rate = commissionRate == null ? BigDecimal.ZERO : commissionRate;
+        BigDecimal fee = amount.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+        o.setCommissionAmount(fee);
+        o.setSellerIncome(amount.subtract(fee));
+    }
+
+    /**
+     * 租借订单取消/拒收时退回已在线支付的预付款（租金 + 押金）：
+     * 仅当该单 pay_status = 1（已支付）时退回，退回后置 pay_status = 2（已退款，防重复退）。
+     * 调用方需在 orderMapper.updateById(o) 之前调用，使 pay_status 一起落库。
+     */
+    private BigDecimal refundRentPrepay(Order o) {
+        if (o.getTradeType() == null || o.getTradeType() != TRADE_RENT) {
+            return BigDecimal.ZERO;
         }
-        PickupCode pc = pickupCodeMapper.selectOne(Wrappers.<PickupCode>lambdaQuery()
-                .eq(PickupCode::getCode, code.trim()).last("limit 1"));
-        if (pc == null) {
-            throw new BizException("取件码不存在，请核对后重试");
+        if (o.getPayStatus() == null || o.getPayStatus() != 1) {
+            return BigDecimal.ZERO;
         }
-        if (pc.getStatus() != null && pc.getStatus() == 1) {
-            throw new BizException("该取件码已被使用");
+        BigDecimal paid = (o.getAmount() == null ? BigDecimal.ZERO : o.getAmount())
+                .add(o.getDepositAmount() == null ? BigDecimal.ZERO : o.getDepositAmount())
+                .setScale(2, RoundingMode.HALF_UP);
+        if (paid.signum() <= 0) {
+            return BigDecimal.ZERO;
         }
-        if (pc.getStatus() != null && pc.getStatus() == 3) {
-            throw new BizException("该取件码已作废");
-        }
-        if (pc.getExpireAt() != null && pc.getExpireAt().isBefore(LocalDateTime.now())) {
-            pc.setStatus(2);
-            pickupCodeMapper.updateById(pc);
-            throw new BizException("取件码已过期，请联系卖家重新登记投放");
-        }
-        return pc;
+        walletService.credit(o.getBuyerId(), paid, "RENT_REFUND", o.getOrderId(),
+                "租借订单取消，预付款原路退回（租金 ¥" + o.getAmount() + " + 押金 ¥" + o.getDepositAmount() + "）");
+        o.setPayStatus(2);
+        return paid;
     }
 
     // ------------------------------------------------------------------ 评价
@@ -762,6 +1145,8 @@ public class OrderService {
             vo.setSellerId(o.getSellerId());
             vo.setTradeType(o.getTradeType());
             vo.setAmount(o.getAmount());
+            vo.setCommissionAmount(o.getCommissionAmount());
+            vo.setSellerIncome(o.getSellerIncome());
             vo.setStatus(o.getStatus());
             vo.setStatusText(statusText(o.getStatus()));
             vo.setConfirmedAt(o.getConfirmedAt());
@@ -784,8 +1169,9 @@ public class OrderService {
 
             PickupCode pc = codeMap.get(o.getOrderId());
             if (pc != null) {
-                // 取件码只给买家看；卖家在投放时已知道，也可见无妨，但为隐私只给买家
-                if (viewerIsBuyer) {
+                // 取件码对交易双方可见：买家凭码碰头、告知卖家；卖家也可在页面核对后输码完成
+                boolean viewerIsSeller = viewerId != null && viewerId.equals(o.getSellerId());
+                if (viewerIsBuyer || viewerIsSeller) {
                     vo.setPickupCode(pc.getCode());
                 }
                 vo.setCodeStatus(pc.getStatus());
@@ -799,6 +1185,8 @@ public class OrderService {
                 vo.setDeliveryPhoto(dr.getPhotoUrl());
                 vo.setDeliveredAt(dr.getDeliveredAt());
             }
+            vo.setMeetPlace(o.getMeetPlace());
+            vo.setMeetTime(o.getMeetTime());
             vo.setPointId(o.getPointId());
             PickupPoint pp = o.getPointId() == null ? null : pointMap.get(o.getPointId());
             if (vo.getPointName() == null && pp != null) {
@@ -810,10 +1198,25 @@ public class OrderService {
                 vo.setSlotText(slot.getSlotDate() + " " + slot.getStartTime() + "-" + slot.getEndTime());
             }
             vo.setPayStatus(o.getPayStatus());
+            vo.setAcceptStatus(o.getAcceptStatus());
+            vo.setRefuseReason(o.getRefuseReason());
+            vo.setReviewedBySeller(o.getReviewedBySeller());
+            vo.setAcceptedAt(o.getAcceptedAt());
+            vo.setAcceptRemark(o.getAcceptRemark());
+            vo.setRentDays(o.getRentDays());
+            vo.setRentPrice(o.getRentPrice());
+            vo.setDepositAmount(o.getDepositAmount());
+            vo.setRentDueDate(o.getRentDueDate());
+            vo.setReturnAppliedAt(o.getReturnAppliedAt());
+            vo.setReturnedAt(o.getReturnedAt());
+            vo.setOverdueDays(o.getOverdueDays());
+            vo.setOverdueFee(o.getOverdueFee());
+            vo.setDepositRefund(o.getDepositRefund());
             vo.setTradeTypeText(o.getTradeType() == null ? "-" : switch (o.getTradeType()) {
                 case 1 -> "现金购买";
                 case 2 -> "以物换物";
                 case 3 -> "换物 + 差价";
+                case 4 -> "物品租借";
                 default -> "未知";
             });
             if (o.getGiveItemId() != null) {
@@ -868,10 +1271,12 @@ public class OrderService {
         return switch (s) {
             case WAIT_CONFIRM -> "待卖家确认";
             case RESERVED -> "已预定";
-            case DELIVERED -> "已投放待取件";
+            case DELIVERED -> "已交付待收货";
             case FINISHED -> "已完成";
             case CANCELLED -> "已取消";
             case FROZEN -> "异常冻结";
+            case RENTING -> "租借中";
+            case RETURNING -> "待归还确认";
             default -> "未知";
         };
     }
@@ -886,6 +1291,7 @@ public class OrderService {
             case ItemService.OFF_SHELF -> "已下架";
             case ItemService.SOLD -> "已售出";
             case ItemService.REJECTED -> "审核不通过";
+            case ItemService.RENTED -> "租借中";
             default -> "未知";
         };
     }

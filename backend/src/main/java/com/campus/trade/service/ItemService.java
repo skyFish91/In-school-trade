@@ -8,11 +8,13 @@ import com.campus.trade.common.PageResult;
 import com.campus.trade.dto.ItemDto;
 import com.campus.trade.entity.*;
 import com.campus.trade.mapper.*;
+import com.campus.trade.moderation.ModerationResult;
 import com.campus.trade.vo.ItemVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -24,7 +26,7 @@ public class ItemService {
 
     /** 物品状态 */
     public static final int DRAFT = 0, PENDING = 1, ON_SALE = 2, RESERVED = 3,
-            OFF_SHELF = 4, SOLD = 5, REJECTED = 6;
+            OFF_SHELF = 4, SOLD = 5, REJECTED = 6, RENTED = 7;
 
     private final ItemMapper itemMapper;
     private final ItemImageMapper itemImageMapper;
@@ -36,11 +38,13 @@ public class ItemService {
     private final OrderMapper orderMapper;
     private final BargainMapper bargainMapper;
     private final ChatSessionMapper chatSessionMapper;
+    private final AiReviewService aiReviewService;
+    private final CreditService creditService;
 
     // ------------------------------------------------------------------ 发布
 
     @Transactional
-    public Long create(Long sellerId, ItemDto.SaveReq req) {
+    public Map<String, Object> create(Long sellerId, ItemDto.SaveReq req) {
         User seller = userMapper.selectById(sellerId);
         if (seller == null) {
             throw BizException.notFound("用户不存在");
@@ -52,6 +56,8 @@ public class ItemService {
         if (seller.getStatus() != null && seller.getStatus() == 1) {
             throw BizException.forbidden("账号已被封禁，无法发布");
         }
+        // 信用分受限（< 60）时禁止发布
+        creditService.assertNotRestricted(seller, "发布闲置物品");
 
         Category cat = categoryMapper.selectById(req.categoryId());
         if (cat == null || (cat.getEnabled() != null && cat.getEnabled() == 0)) {
@@ -67,25 +73,35 @@ public class ItemService {
         item.setConditionLevel(req.conditionLevel());
         item.setStatus(PENDING);          // 发布即进待审核
         item.setViewCount(0);
+        applyRentFields(item, req);
         item.setPublishedAt(LocalDateTime.now());
         itemMapper.insert(item);
 
         saveImages(item.getItemId(), req.images());
         saveTags(item.getItemId(), req.tags());
-        return item.getItemId();
+
+        // AI 合规审核：通过直接上架，疑点转人工复核，违规直接驳回并记录原因
+        ModerationResult r = aiReviewService.auditItem(seller, item, req.images(), req.tags(), cat);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("itemId", item.getItemId());
+        out.put("aiAudit", AiReviewService.toVo(r));
+        return out;
     }
 
     @Transactional
-    public void update(Long userId, Long itemId, ItemDto.SaveReq req) {
+    public Map<String, Object> update(Long userId, Long itemId, ItemDto.SaveReq req) {
         Item item = mustOwn(userId, itemId);
-        if (item.getStatus() == SOLD || item.getStatus() == RESERVED) {
-            throw new BizException("已售出或已预定的物品不可编辑");
+        // 编辑后会重新进入审核上架，受限用户同样不允许
+        creditService.assertNotRestricted(userMapper.selectById(userId), "编辑并重新上架闲置物品");
+        if (item.getStatus() == SOLD || item.getStatus() == RESERVED || item.getStatus() == RENTED) {
+            throw new BizException("已售出、已预定或租借中的物品不可编辑");
         }
         item.setTitle(req.title().trim());
         item.setDescription(req.description());
         item.setPrice(req.price());
         item.setConditionLevel(req.conditionLevel());
         item.setCategoryId(req.categoryId());
+        applyRentFields(item, req);
         item.setStatus(PENDING);          // 改完重新走审核
         item.setUpdatedAt(LocalDateTime.now());
         itemMapper.updateById(item);
@@ -98,6 +114,42 @@ public class ItemService {
             itemTagMapper.delete(Wrappers.<ItemTag>lambdaQuery().eq(ItemTag::getItemId, itemId));
             saveTags(itemId, req.tags());
         }
+
+        Category cat = categoryMapper.selectById(item.getCategoryId());
+        List<String> images = req.images() != null ? req.images() : loadImageUrls(itemId);
+        List<String> tags = req.tags() != null ? req.tags() : List.of();
+        ModerationResult r = aiReviewService.auditItem(userMapper.selectById(userId), item, images, tags, cat);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("itemId", itemId);
+        out.put("aiAudit", AiReviewService.toVo(r));
+        return out;
+    }
+
+    /** 写入租借配置：开启租借时要求日租金 > 0，押金缺省为 0；关闭时清空相关字段 */
+    private void applyRentFields(Item item, ItemDto.SaveReq req) {
+        boolean enabled = Boolean.TRUE.equals(req.rentEnabled());
+        if (!enabled) {
+            item.setRentEnabled(0);
+            item.setRentPrice(null);
+            item.setDepositAmount(null);
+            return;
+        }
+        if (req.rentPrice() == null || req.rentPrice().signum() <= 0) {
+            throw BizException.param("开启租借时请填写大于 0 的日租金");
+        }
+        BigDecimal deposit = req.depositAmount() == null ? BigDecimal.ZERO : req.depositAmount();
+        if (deposit.signum() < 0) {
+            throw BizException.param("押金不能为负数");
+        }
+        item.setRentEnabled(1);
+        item.setRentPrice(req.rentPrice().setScale(2, java.math.RoundingMode.HALF_UP));
+        item.setDepositAmount(deposit.setScale(2, java.math.RoundingMode.HALF_UP));
+    }
+
+    private List<String> loadImageUrls(Long itemId) {
+        return itemImageMapper.selectList(Wrappers.<ItemImage>lambdaQuery()
+                        .eq(ItemImage::getItemId, itemId).orderByAsc(ItemImage::getSortNo))
+                .stream().map(ItemImage::getUrl).toList();
     }
 
     private void saveImages(Long itemId, List<String> urls) {
@@ -145,10 +197,13 @@ public class ItemService {
 
     /** 公开列表：只在售 */
     public PageResult<ItemVO> listPublic(Long categoryId, String keyword, String sort,
-                                         long page, long size, Long viewerId) {
+                                         Boolean rentOnly, long page, long size, Long viewerId) {
         LambdaQueryWrapper<Item> qw = Wrappers.<Item>lambdaQuery()
                 .eq(Item::getStatus, ON_SALE);
 
+        if (Boolean.TRUE.equals(rentOnly)) {
+            qw.eq(Item::getRentEnabled, 1);
+        }
         if (categoryId != null) {
             List<Long> ids = collectCategoryTree(categoryId);
             qw.in(Item::getCategoryId, ids);
@@ -286,6 +341,13 @@ public class ItemService {
             vo.setViewCount(it.getViewCount());
             vo.setPublishedAt(it.getPublishedAt());
             vo.setCreatedAt(it.getCreatedAt());
+            vo.setAiAuditStatus(it.getAiAuditStatus());
+            vo.setAiRiskScore(it.getAiRiskScore());
+            vo.setAiAuditReason(it.getAiAuditReason());
+            vo.setAiAuditAt(it.getAiAuditAt());
+            vo.setRentEnabled(it.getRentEnabled());
+            vo.setRentPrice(it.getRentPrice());
+            vo.setDepositAmount(it.getDepositAmount());
             vo.setCategoryName(catMap.get(it.getCategoryId()));
 
             User s = sellerMap.get(it.getSellerId());
@@ -323,10 +385,18 @@ public class ItemService {
             if (item.getStatus() != OFF_SHELF && item.getStatus() != REJECTED) {
                 throw new BizException("只有已下架或被驳回的物品可以重新上架");
             }
+            // 信用分受限（< 60）时禁止重新上架
+            creditService.assertNotRestricted(userMapper.selectById(userId), "重新上架闲置物品");
             item.setStatus(PENDING);
         }
         item.setUpdatedAt(LocalDateTime.now());
         itemMapper.updateById(item);
+
+        if (target == ON_SALE) {
+            // 重新上架同样走 AI 合规审核
+            aiReviewService.auditItem(userMapper.selectById(userId), item, loadImageUrls(itemId),
+                    List.of(), categoryMapper.selectById(item.getCategoryId()));
+        }
     }
 
     @Transactional

@@ -21,9 +21,8 @@ public class AdminController {
 
     private final AdminService adminService;
     private final com.campus.trade.service.OrderService orderService;
-    private final com.campus.trade.service.PickupMonitorService pickupMonitorService;
     private final com.campus.trade.service.TicketService ticketService;
-    private final com.campus.trade.service.SlotService slotService;
+    private final com.campus.trade.service.AiAuditLogService aiAuditLogService;
 
     private void guard() {
         UserContext.requireUid();
@@ -55,15 +54,7 @@ public class AdminController {
         return Result.ok();
     }
 
-    // ---------------- 实名审核 ----------------
-
-    @GetMapping("/auths")
-    public Result<PageResult<Map<String, Object>>> auths(@RequestParam(required = false) Integer status,
-                                                         @RequestParam(defaultValue = "1") long page,
-                                                         @RequestParam(defaultValue = "10") long size) {
-        guard();
-        return Result.ok(adminService.auths(status, Math.max(page, 1), Math.min(Math.max(size, 1), 50)));
-    }
+    // ---------------- 实名审核人工复核（AI 待复核兜底，入口在 AI 审核记录页） ----------------
 
     @PutMapping("/auths/{id}/audit")
     public Result<Void> auditAuth(@PathVariable Long id, @RequestBody Map<String, Object> body) {
@@ -72,6 +63,23 @@ public class AdminController {
         String reason = body.get("reason") == null ? null : body.get("reason").toString();
         adminService.auditAuth(UserContext.uid(), id, status, reason);
         return Result.ok();
+    }
+
+    // ---------------- AI 审核记录 ----------------
+
+    @GetMapping("/ai-audits")
+    public Result<PageResult<Map<String, Object>>> aiAudits(@RequestParam(required = false) String bizType,
+                                                            @RequestParam(required = false) Integer result,
+                                                            @RequestParam(defaultValue = "1") long page,
+                                                            @RequestParam(defaultValue = "10") long size) {
+        guard();
+        return Result.ok(aiAuditLogService.page(bizType, result, Math.max(page, 1), Math.min(Math.max(size, 1), 50)));
+    }
+
+    @GetMapping("/ai-audits/stats")
+    public Result<Map<String, Object>> aiAuditStats() {
+        guard();
+        return Result.ok(aiAuditLogService.stats());
     }
 
     // ---------------- 用户管理 ----------------
@@ -104,21 +112,20 @@ public class AdminController {
         return Result.ok(adminService.orders(status, Math.max(page, 1), Math.min(Math.max(size, 1), 50)));
     }
 
-    // ---------------- 取件核销 ----------------
+    // ---------------- 平台抽成 ----------------
 
-    /** 管理员扫码/输码预览订单信息（只读，不消耗取件码） */
-    @GetMapping("/pickup/preview")
-    public Result<Map<String, Object>> pickupPreview(@RequestParam String code) {
+    @GetMapping("/commissions")
+    public Result<PageResult<Map<String, Object>>> commissions(@RequestParam(required = false) String keyword,
+                                                               @RequestParam(defaultValue = "1") long page,
+                                                               @RequestParam(defaultValue = "10") long size) {
         guard();
-        return Result.ok(orderService.adminPickupPreview(code));
+        return Result.ok(adminService.commissions(keyword, Math.max(page, 1), Math.min(Math.max(size, 1), 50)));
     }
 
-    /** 管理员确认核销，完成交易 */
-    @PostMapping("/pickup/verify")
-    public Result<Map<String, Object>> pickupVerify(@RequestBody Map<String, String> body) {
+    @GetMapping("/commissions/summary")
+    public Result<Map<String, Object>> commissionSummary() {
         guard();
-        String code = body.getOrDefault("code", "");
-        return Result.ok(orderService.adminPickup(UserContext.uid(), code));
+        return Result.ok(adminService.commissionSummary());
     }
 
     // ---------------- 公告 ----------------
@@ -141,44 +148,6 @@ public class AdminController {
         guard();
         adminService.deleteAnnouncement(id);
         return Result.ok();
-    }
-
-    // ---------------- 滞留监控（A10）与清退（A11） ----------------
-
-    @GetMapping("/pickup/overview")
-    public Result<Map<String, Object>> pickupOverview() {
-        guard();
-        return Result.ok(pickupMonitorService.overview());
-    }
-
-    @GetMapping("/pickup/pending")
-    public Result<List<Map<String, Object>>> pickupPending(@RequestParam(required = false) Long pointId,
-                                                           @RequestParam(required = false) Integer minLevel,
-                                                           @RequestParam(required = false) String keyword) {
-        guard();
-        return Result.ok(pickupMonitorService.pending(pointId, minLevel, keyword));
-    }
-
-    @PostMapping("/pickup/{orderId}/remind")
-    public Result<Void> pickupRemind(@PathVariable Long orderId) {
-        guard();
-        pickupMonitorService.remind(UserContext.uid(), orderId);
-        return Result.ok();
-    }
-
-    @PostMapping("/pickup/{orderId}/dispose")
-    public Result<Map<String, Object>> pickupDispose(@PathVariable Long orderId,
-                                                     @RequestBody(required = false) Map<String, Object> body) {
-        guard();
-        String action = body == null || body.get("action") == null ? "return" : String.valueOf(body.get("action"));
-        String remark = body == null || body.get("remark") == null ? null : String.valueOf(body.get("remark"));
-        return Result.ok(pickupMonitorService.dispose(UserContext.uid(), orderId, action, remark));
-    }
-
-    @PostMapping("/pickup/expire-scan")
-    public Result<Map<String, Object>> expireScan() {
-        guard();
-        return Result.ok(Map.of("expired", pickupMonitorService.expireScan()));
     }
 
     // ---------------- 工单与举报（A07） ----------------
@@ -227,35 +196,6 @@ public class AdminController {
         return Result.ok();
     }
 
-    // ---------------- 自提时段维护（S07 管理侧） ----------------
-
-    @GetMapping("/pickup-slots")
-    public Result<List<com.campus.trade.entity.PickupSlot>> slots(@RequestParam(required = false) Long pointId,
-                                                                  @RequestParam(required = false) String from,
-                                                                  @RequestParam(required = false) String to) {
-        guard();
-        java.time.LocalDate f = from == null || from.isBlank() ? null : java.time.LocalDate.parse(from);
-        java.time.LocalDate t = to == null || to.isBlank() ? null : java.time.LocalDate.parse(to);
-        return Result.ok(slotService.adminList(pointId, f, t));
-    }
-
-    @PostMapping("/pickup-slots")
-    public Result<Map<String, Object>> genSlots(@RequestBody Map<String, Object> body) {
-        guard();
-        Long pointId = Long.valueOf(String.valueOf(body.get("pointId")));
-        java.time.LocalDate from = java.time.LocalDate.parse(String.valueOf(body.get("from")));
-        java.time.LocalDate to = java.time.LocalDate.parse(String.valueOf(body.get("to")));
-        int capacity = body.get("capacity") == null ? 8 : Integer.parseInt(String.valueOf(body.get("capacity")));
-        return Result.ok(Map.of("created", slotService.batchCreate(pointId, from, to, capacity)));
-    }
-
-    @DeleteMapping("/pickup-slots/{id}")
-    public Result<Void> deleteSlot(@PathVariable Long id) {
-        guard();
-        slotService.delete(id);
-        return Result.ok();
-    }
-
     // ---------------- 分类维护（A04） ----------------
 
     @GetMapping("/categories")
@@ -275,28 +215,6 @@ public class AdminController {
     public Result<Void> deleteCategory(@PathVariable Long id) {
         guard();
         adminService.deleteCategory(id);
-        return Result.ok();
-    }
-
-    // ---------------- 自提点维护（A05） ----------------
-
-    @GetMapping("/pickup-points")
-    public Result<List<Map<String, Object>>> points() {
-        guard();
-        return Result.ok(adminService.pickupPoints());
-    }
-
-    @PostMapping("/pickup-points")
-    public Result<Void> savePoint(@RequestBody com.campus.trade.entity.PickupPoint p) {
-        guard();
-        adminService.savePickupPoint(p);
-        return Result.ok();
-    }
-
-    @DeleteMapping("/pickup-points/{id}")
-    public Result<Void> disablePoint(@PathVariable Long id) {
-        guard();
-        adminService.deletePickupPoint(id);
         return Result.ok();
     }
 

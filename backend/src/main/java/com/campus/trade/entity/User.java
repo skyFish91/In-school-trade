@@ -47,6 +47,9 @@ public class User {
     /** 账号状态：0 正常 1 已封禁 2 已注销 */
     private Integer status;
 
+    /** 钱包余额（元），用于租借租金与押金在线结算 */
+    private java.math.BigDecimal balance;
+
     /** 创建时间 */
     private LocalDateTime createdAt;
 

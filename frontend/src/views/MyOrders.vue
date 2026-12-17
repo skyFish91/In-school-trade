@@ -3,7 +3,7 @@
     <div class="head">
       <div>
         <h1 class="page-title">我的订单</h1>
-        <p class="page-desc">从预定、投放到取件核销，每一笔交易的进度都在这里</p>
+        <p class="page-desc">从预定、约地面交到验货签收，每一笔交易的进度都在这里</p>
       </div>
       <el-radio-group v-model="side" @change="reload">
         <el-radio-button value="buyer">我买到的</el-radio-button>
@@ -15,7 +15,9 @@
       <el-tab-pane label="全部" name="all" />
       <el-tab-pane label="待确认" name="0" />
       <el-tab-pane label="已预定" name="1" />
-      <el-tab-pane label="待取件" name="2" />
+      <el-tab-pane label="待收货" name="2" />
+      <el-tab-pane label="租借中" name="6" />
+      <el-tab-pane label="待归还确认" name="7" />
       <el-tab-pane label="已完成" name="3" />
       <el-tab-pane label="已取消" name="4" />
     </el-tabs>
@@ -37,8 +39,8 @@
                 {{ side === 'buyer' ? '卖家' : '买家' }}：{{ o.counterpartNickname }}
                 <span v-if="o.counterpartCredit" class="dot-sep">·</span>
                 <span v-if="o.counterpartCredit">信用 {{ o.counterpartCredit }}</span>
-                <span v-if="o.pointName" class="dot-sep">·</span>
-                <span v-if="o.pointName">{{ o.pointName }}</span>
+                <span v-if="o.meetPlace || o.pointName" class="dot-sep">·</span>
+                <span v-if="o.meetPlace || o.pointName">{{ o.meetPlace || o.pointName }}</span>
               </div>
             </div>
             <div class="oc-amount">
@@ -57,7 +59,7 @@
                 <el-button v-if="o.status === 0" size="small" type="primary" @click="confirm(o)">确认预定</el-button>
                 <el-button v-if="o.status === 0" size="small" @click="cancel(o)">拒绝</el-button>
                 <el-button v-if="o.status === 1" size="small" type="primary" @click="$router.push(`/order/${o.orderId}`)">
-                  登记投放
+                  登记交付
                 </el-button>
               </template>
               <!-- 买家 -->
@@ -66,7 +68,17 @@
                 <el-button v-if="o.status === 2" size="small" type="primary" @click="$router.push(`/order/${o.orderId}`)">
                   查看取件码
                 </el-button>
+                <el-button v-if="o.status === 6" size="small" type="primary" @click="$router.push(`/order/${o.orderId}`)">
+                  去归还
+                </el-button>
+                <el-button v-if="o.status === 7" size="small" @click="$router.push(`/order/${o.orderId}`)">
+                  等待卖家确认归还
+                </el-button>
               </template>
+
+              <el-button v-if="side === 'seller' && o.status === 7" size="small" type="primary" @click="$router.push(`/order/${o.orderId}`)">
+                确认收回
+              </el-button>
 
               <el-button v-if="o.status === 3 && !o.myScore" size="small" type="success" @click="openReview(o)">
                 评价
@@ -142,7 +154,7 @@ const reviewScore = ref(5)
 const reviewContent = ref('')
 
 function tagType(s) {
-  return { 0: 'warning', 1: 'info', 2: 'primary', 3: 'success', 4: 'info', 5: 'danger' }[s] || 'info'
+  return { 0: 'warning', 1: 'info', 2: 'primary', 3: 'success', 4: 'info', 5: 'danger', 6: 'primary', 7: 'warning' }[s] || 'info'
 }
 
 function formatTime(t) {
@@ -172,7 +184,7 @@ function reload() {
 
 async function confirm(o) {
   await api.confirmOrder(o.orderId)
-  ElMessage.success('已确认预定，请及时登记投放')
+  ElMessage.success('已确认预定，请与买家约定地点碰头交付')
   load()
 }
 

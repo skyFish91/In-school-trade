@@ -19,6 +19,17 @@ public class ItemVO {
     private Integer viewCount;
     private LocalDateTime publishedAt;
     private LocalDateTime createdAt;
+    /** AI 审核：0 未审 1 通过 2 驳回 3 转人工复核 */
+    private Integer aiAuditStatus;
+    private Integer aiRiskScore;
+    private String aiAuditReason;
+    private LocalDateTime aiAuditAt;
+    /** 是否支持租借：0 否 1 是 */
+    private Integer rentEnabled;
+    /** 日租金（元/天） */
+    private java.math.BigDecimal rentPrice;
+    /** 租借押金（元） */
+    private java.math.BigDecimal depositAmount;
 
     // ---- 聚合展示字段 ----
     private String categoryName;

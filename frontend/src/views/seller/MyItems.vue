@@ -2,7 +2,7 @@
   <div class="page">
     <div class="head">
       <div>
-        <h1 class="page-title">卖家中心</h1>
+        <h1 class="page-title">我的闲置</h1>
         <p class="page-desc">管理你发布的闲置，处理待确认的订单</p>
       </div>
       <el-button type="primary" :icon="Plus" @click="$router.push('/seller/publish')">发布闲置</el-button>
@@ -38,6 +38,12 @@
               <span class="muted">{{ condText(it.conditionLevel) }}</span>
               <span class="muted">浏览 {{ it.viewCount }}</span>
               <span class="muted">{{ formatTime(it.createdAt) }}</span>
+            </div>
+            <div v-if="it.aiAuditStatus" class="ai-line">
+              <span class="ai-chip" :class="'ai-' + it.aiAuditStatus">
+                AI 审核：{{ aiText(it.aiAuditStatus) }}<template v-if="it.aiRiskScore != null"> · 风险分 {{ it.aiRiskScore }}</template>
+              </span>
+              <span v-if="it.aiAuditReason" class="ai-reason">{{ it.aiAuditReason }}</span>
             </div>
           </div>
 
@@ -108,7 +114,7 @@ const statCards = computed(() => [
 ])
 
 const statusMap = {
-  0: '草稿', 1: '待审核', 2: '在售', 3: '已预定', 4: '已下架', 5: '已售出', 6: '审核未通过'
+  0: '草稿', 1: '待审核', 2: '在售', 3: '已预定', 4: '已下架', 5: '已售出', 6: '审核未通过', 7: '租借中'
 }
 const condMap = { 1: '全新', 2: '九成新', 3: '八成新', 4: '七成新及以下' }
 
@@ -119,7 +125,10 @@ function condText(c) {
   return condMap[c] || ''
 }
 function statusTag(s) {
-  return { 1: 'warning', 2: 'success', 3: 'primary', 4: 'info', 5: 'info', 6: 'danger' }[s] || 'info'
+  return { 1: 'warning', 2: 'success', 3: 'primary', 4: 'info', 5: 'info', 6: 'danger', 7: 'warning' }[s] || 'info'
+}
+function aiText(s) {
+  return { 1: '通过', 2: '驳回', 3: '转人工复核' }[s] || '未审'
 }
 function formatTime(t) {
   return t ? String(t).replace('T', ' ').slice(0, 10) : ''
@@ -316,6 +325,45 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   font-size: 12px;
+}
+
+.ai-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.ai-chip {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: #f1efe8;
+  color: var(--ink-2);
+}
+
+.ai-chip.ai-1 {
+  background: #e2f0e8;
+  color: #1d4233;
+}
+
+.ai-chip.ai-2 {
+  background: #fbe6e4;
+  color: #a2362c;
+}
+
+.ai-chip.ai-3 {
+  background: #fbf0d8;
+  color: #8a6414;
+}
+
+.ai-reason {
+  color: var(--ink-3);
+  line-height: 1.5;
 }
 
 .row-price {

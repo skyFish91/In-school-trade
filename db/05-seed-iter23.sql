@@ -103,7 +103,7 @@ WHERE NOT EXISTS (SELECT 1 FROM `t_swap_intent` WHERE `user_id` = 3 AND `want_it
 INSERT INTO `t_demand` (`buyer_id`, `category_id`, `title`, `description`, `budget_min`, `budget_max`,
                         `status`, `created_at`, `updated_at`)
 SELECT 5, 1, '求《计算机网络：自顶向下方法》第 8 版',
-       '要第 8 版，笔记少一点没关系，最好带课后习题答案册。周末可在图书馆自提。',
+       '要第 8 版，笔记少一点没关系，最好带课后习题答案册。周末在校内碰头当面交易。',
        25.00, 45.00, 0, DATE_SUB(NOW(), INTERVAL 3 HOUR), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `t_demand` WHERE `title` LIKE '求《计算机网络%');
 
@@ -175,9 +175,9 @@ UPDATE `t_item` SET `status` = 3 WHERE `item_id` = 16 AND `status` = 2;
 -- 8) 站内通知（给买家 5 制造几条未读）
 -- ---------------------------------------------------------------------------
 INSERT INTO `t_notification` (`user_id`, `type`, `title`, `content`, `link`, `read_flag`, `created_at`)
-SELECT 5, 'PICKUP', '自提点提醒取件', '你的「高等数学（第七版）上下册」已在图书馆智能柜滞留 62 小时（取件码 405318），请尽快取件。',
+SELECT 5, 'ORDER', '卖家提醒验货签收', '你的「高等数学（第七版）上下册」已交付 62 小时（取件码 405318），请尽快与卖家碰头当面验货并签收。',
        '/order/4', 0, DATE_SUB(NOW(), INTERVAL 1 HOUR)
-WHERE NOT EXISTS (SELECT 1 FROM `t_notification` WHERE `user_id` = 5 AND `title` = '自提点提醒取件');
+WHERE NOT EXISTS (SELECT 1 FROM `t_notification` WHERE `user_id` = 5 AND `title` = '卖家提醒验货签收');
 
 INSERT INTO `t_notification` (`user_id`, `type`, `title`, `content`, `link`, `read_flag`, `created_at`)
 SELECT 5, 'SWAP', '收到换物请求', '有人想用「辉柏嘉 48 色水溶彩铅」换你的「罗技 M170 无线鼠标」，差价 ¥23.00（对方补）。',

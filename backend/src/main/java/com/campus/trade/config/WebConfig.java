@@ -24,8 +24,21 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        // 只允许本机开发/答辩常用来源，避免 "* + credentials" 的越权风险；
+        // 需要额外域名时用环境变量 CORS_ORIGINS（逗号分隔）追加。
+        String[] origins = {"http://localhost:5173", "http://127.0.0.1:5173",
+                "http://localhost:8080", "http://127.0.0.1:8080"};
+        String extra = System.getenv("CORS_ORIGINS");
+        if (extra != null && !extra.isBlank()) {
+            String[] parts = extra.split(",");
+            String[] merged = java.util.Arrays.copyOf(origins, origins.length + parts.length);
+            for (int i = 0; i < parts.length; i++) {
+                merged[origins.length + i] = parts[i].trim();
+            }
+            origins = merged;
+        }
         registry.addMapping("/**")
-                .allowedOriginPatterns("*")
+                .allowedOriginPatterns(origins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)

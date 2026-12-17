@@ -26,8 +26,8 @@
           <router-link to="/demands" class="nav-item">求购</router-link>
           <router-link v-if="userStore.isLogin" to="/orders" class="nav-item">我的订单</router-link>
           <router-link v-if="userStore.isLogin" to="/swap" class="nav-item">换物</router-link>
-          <router-link v-if="userStore.isLogin && userStore.isSeller" to="/seller/items" class="nav-item">
-            卖家中心
+          <router-link v-if="userStore.isLogin" to="/seller/items" class="nav-item">
+            我的闲置
           </router-link>
           <router-link v-if="userStore.isAdmin" to="/admin" class="nav-item nav-admin">管理后台</router-link>
         </nav>
@@ -57,8 +57,9 @@
                   <el-dropdown-item command="orders">我的订单</el-dropdown-item>
                   <el-dropdown-item command="swap">换物中心</el-dropdown-item>
                   <el-dropdown-item command="credit">我的信用</el-dropdown-item>
+                  <el-dropdown-item command="wallet">我的钱包</el-dropdown-item>
                   <el-dropdown-item command="tickets">异常反馈</el-dropdown-item>
-                  <el-dropdown-item v-if="userStore.isSeller" command="seller">卖家中心</el-dropdown-item>
+                  <el-dropdown-item v-if="userStore.isLogin" command="seller">我的闲置</el-dropdown-item>
                   <el-dropdown-item v-if="userStore.isAdmin" command="admin">管理后台</el-dropdown-item>
                   <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
                 </el-dropdown-menu>
@@ -87,8 +88,8 @@
           <p class="muted">广东工业大学 · 信息管理与信息系统 · 专业综合设计</p>
         </div>
         <div class="footer-links">
-          <span>自提交付</span>
-          <span>取件码核销</span>
+          <span>当面交付</span>
+          <span>验货签收</span>
           <span>信用互评</span>
         </div>
       </div>
@@ -153,6 +154,7 @@ async function onCommand(cmd) {
     chat: '/chat',
     swap: '/swap',
     credit: '/credit',
+    wallet: '/wallet',
     tickets: '/tickets'
   }
   if (map[cmd]) router.push(map[cmd])

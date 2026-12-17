@@ -71,7 +71,7 @@
             </div>
             <div class="todo-num" :class="{ hot: data.pendingAudit > 0 }">{{ data.pendingAudit || 0 }}</div>
           </div>
-          <div class="todo" @click="$router.push('/admin/auths')">
+          <div class="todo" @click="$router.push('/admin/ai-audits?result=3')">
             <div class="todo-left">
               <el-icon class="todo-icon auth"><Postcard /></el-icon>
               <div>
@@ -81,12 +81,12 @@
             </div>
             <div class="todo-num" :class="{ hot: data.pendingAuth > 0 }">{{ data.pendingAuth || 0 }}</div>
           </div>
-          <div class="todo" @click="$router.push('/admin/pickup-monitor')">
+          <div class="todo" @click="$router.push('/admin/orders')">
             <div class="todo-left">
               <el-icon class="todo-icon auth"><Timer /></el-icon>
               <div>
-                <div class="todo-title">待取件包裹</div>
-                <div class="todo-sub muted">超过 48 小时需催办，超 72 小时建议清退</div>
+                <div class="todo-title">待收货订单</div>
+                <div class="todo-sub muted">双方当面验货签收前，可在此查看订单状态</div>
               </div>
             </div>
             <div class="todo-num" :class="{ hot: data.pendingPickup > 0 }">{{ data.pendingPickup || 0 }}</div>
@@ -124,6 +124,10 @@
             <span class="muted">累计成交额</span>
             <strong class="gmv">¥ {{ Number(data.gmv || 0).toFixed(2) }}</strong>
           </div>
+          <div class="ov-row clickable" @click="$router.push('/admin/commissions')">
+            <span class="muted">平台服务费收入（按成交额 {{ commissionRatePct }}%）</span>
+            <strong>¥ {{ Number(data.commissionTotal || 0).toFixed(2) }} <span class="ov-more">明细 ›</span></strong>
+          </div>
           <div class="ov-row">
             <span class="muted">订单完成率</span>
             <strong>{{ data.finishRate || 0 }}%</strong>
@@ -153,6 +157,7 @@ import { api } from '../../api'
 
 const loading = ref(false)
 const data = ref({})
+const commissionRatePct = computed(() => Math.round((Number(data.value.commissionRate) || 0) * 1000) / 10)
 
 const stats = computed(() => [
   { label: '注册用户', value: data.value.userTotal || 0, icon: User, bg: '#e7efe9', color: '#2f5b4a' },
@@ -437,6 +442,25 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   font-size: 13px;
+}
+
+.ov-row.clickable {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin: 0 -4px;
+  transition: background 0.15s;
+}
+
+.ov-row.clickable:hover {
+  background: #eef4ef;
+}
+
+.ov-more {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #6b8f7d;
+  margin-left: 4px;
 }
 
 .gmv {

@@ -11,7 +11,7 @@
 
         <div class="badges">
           <el-tag :type="authType" effect="light" size="small">{{ authText }}</el-tag>
-          <el-tag type="info" effect="plain" size="small">{{ roleText }}</el-tag>
+          <el-tag v-if="me?.role === 9" type="danger" effect="plain" size="small">管理员</el-tag>
         </div>
 
         <div class="credit">
@@ -86,8 +86,8 @@
                 type="warning"
                 :closable="false"
                 show-icon
-                title="认证审核中"
-                description="管理员审核通过后即可发布物品和下单，通常在 1 个工作日内完成"
+                title="实名信息审核中"
+                description="AI 初筛发现疑点或等待人工复核，管理员审核通过后即可发布物品和下单"
               />
               <el-alert
                 v-else-if="me?.authStatus === 3"
@@ -95,7 +95,7 @@
                 :closable="false"
                 show-icon
                 title="认证未通过"
-                description="请核对信息后重新提交"
+                description="请核对姓名、学号与证件照后重新提交，AI 会重新实时审核"
               />
 
               <div v-if="me?.authStatus !== 2" class="auth-form">
@@ -135,7 +135,7 @@
                   </el-form-item>
                 </el-form>
                 <p class="muted tip">
-                  认证信息仅用于校内身份核验，不会公开展示。未认证账号无法发布物品和提交预定。
+                  认证信息仅用于校内身份核验，不会公开展示。提交后由 AI 实时审核：通过即刻生效，疑似信息转人工复核，明确不符将说明原因。未认证账号无法发布物品和提交预定。
                 </p>
               </div>
             </div>
@@ -189,10 +189,6 @@
               <span class="ov-value">{{ authText }}</span>
             </div>
             <div class="ov-item">
-              <span class="ov-label">账号角色</span>
-              <span class="ov-value">{{ roleText }}</span>
-            </div>
-            <div class="ov-item">
               <span class="ov-label">注册时间</span>
               <span class="ov-value">{{ (me?.createdAt || '').slice(0, 10) || '—' }}</span>
             </div>
@@ -206,7 +202,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { Tickets, Star, Goods, Setting, Plus } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '../api'
 import { useUserStore } from '../stores/user'
 
@@ -225,9 +221,6 @@ const authText = computed(() => {
 })
 const authType = computed(() => {
   return { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }[me.value?.authStatus] || 'info'
-})
-const roleText = computed(() => {
-  return { 1: '买家', 2: '卖家', 9: '管理员' }[me.value?.role] || '买家'
 })
 const levelText = computed(() => {
   const s = me.value?.creditScore || 0
@@ -289,8 +282,23 @@ async function submitAuth() {
   }
   submitting.value = true
   try {
-    await api.realname(authForm)
-    ElMessage.success('已提交，等待管理员审核')
+    const res = await api.realname(authForm)
+    const r = res.data || {}
+    if (r.result === 1) {
+      ElMessage.success('AI 实名审核通过，已完成实名认证')
+    } else if (r.result === 3) {
+      ElMessageBox.alert(
+        `${r.detail || 'AI 初筛发现疑点'}\n\n已转交管理员人工复核，复核通过后即可发布物品和下单。`,
+        'AI 初筛有疑点，已转人工复核',
+        { type: 'warning', confirmButtonText: '我知道了' }
+      )
+    } else if (r.result === 2) {
+      ElMessageBox.alert(
+        `${r.detail || '信息不符合实名要求'}\n\n请核对后重新提交，AI 会重新审核。`,
+        'AI 实名审核未通过',
+        { type: 'error', confirmButtonText: '我知道了' }
+      )
+    }
     await load()
     await userStore.refresh()
   } finally {

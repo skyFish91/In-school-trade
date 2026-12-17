@@ -42,8 +42,8 @@ echo   前端  http://localhost:5173
 echo   后端  http://localhost:8080/api
 echo.
 echo 测试账号（密码均为 123456）：
-echo   买家    20210003
-echo   卖家    20210001
-echo   管理员  admin
+echo   普通用户  20210003
+echo   普通用户  20210001
+echo   管理员    admin
 echo.
 pause

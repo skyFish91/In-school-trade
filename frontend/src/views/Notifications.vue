@@ -3,7 +3,7 @@
     <div class="head-row">
       <div>
         <h1 class="page-title">消息通知</h1>
-        <p class="page-desc">聊天、议价、换物、自提与工单的动态都汇总在这里</p>
+        <p class="page-desc">聊天、议价、换物、面交与工单的动态都汇总在这里</p>
       </div>
       <div class="head-actions">
         <el-radio-group v-model="onlyUnread" size="small" @change="load">

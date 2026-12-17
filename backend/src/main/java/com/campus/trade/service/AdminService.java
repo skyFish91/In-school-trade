@@ -9,6 +9,7 @@ import com.campus.trade.entity.*;
 import com.campus.trade.mapper.*;
 import com.campus.trade.vo.ItemVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,10 +31,13 @@ public class AdminService {
     private final ItemService itemService;
     private final AnnouncementMapper announcementMapper;
     private final com.campus.trade.mapper.CategoryMapper categoryMapper;
-    private final com.campus.trade.mapper.PickupPointMapper pickupPointMapper;
     private final com.campus.trade.mapper.CreditRuleMapper creditRuleMapper;
     private final com.campus.trade.mapper.TicketMapper ticketMapper;
     private final com.campus.trade.mapper.ReportMapper reportMapper;
+
+    /** 平台抽成费率（仅用于看板展示，成交时由 OrderService 按同一配置计算） */
+    @Value("${campus.commission.rate:0.05}")
+    private BigDecimal commissionRate;
 
     // ------------------------------------------------------------------ 看板
 
@@ -53,6 +57,9 @@ public class AdminService {
         BigDecimal gmv = doneOrders.stream()
                 .map(o -> o.getAmount() == null ? BigDecimal.ZERO : o.getAmount())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal commissionTotal = doneOrders.stream()
+                .map(o -> o.getCommissionAmount() == null ? BigDecimal.ZERO : o.getCommissionAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         LocalDateTime todayStart = LocalDate.now().atStartOfDay();
         long todayOrders = orderMapper.selectCount(
@@ -70,12 +77,14 @@ public class AdminService {
         m.put("orderTotal", orderTotal);
         m.put("finishedOrders", finished);
         m.put("gmv", gmv);
+        m.put("commissionTotal", commissionTotal);
+        m.put("commissionRate", commissionRate);
         m.put("todayOrders", todayOrders);
         m.put("todayUsers", todayUsers);
         m.put("pendingAuth", pendingAuth);
         m.put("finishRate", orderTotal == 0 ? 0 : Math.round(finished * 1000.0 / orderTotal) / 10.0);
 
-        // Sprint 2 新增指标：待取件滞留、待受理工单、待处理举报、换物单量
+        // Sprint 2 新增指标：待收货滞留、待受理工单、待处理举报、换物单量
         m.put("pendingPickup", orderMapper.selectCount(
                 Wrappers.<Order>lambdaQuery().eq(Order::getStatus, OrderService.DELIVERED)));
         m.put("openTickets", ticketMapper.selectCount(
@@ -87,7 +96,7 @@ public class AdminService {
 
         // 订单状态分布
         List<Map<String, Object>> dist = new ArrayList<>();
-        for (int s = 0; s <= 5; s++) {
+        for (int s = 0; s <= 7; s++) {
             final int st = s;
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("status", s);
@@ -165,32 +174,6 @@ public class AdminService {
     }
 
     // ------------------------------------------------------------------ 实名审核
-
-    public PageResult<Map<String, Object>> auths(Integer status, long page, long size) {
-        LambdaQueryWrapper<RealnameAuth> qw = Wrappers.<RealnameAuth>lambdaQuery()
-                .eq(status != null, RealnameAuth::getStatus, status)
-                .orderByDesc(RealnameAuth::getCreatedAt);
-        Page<RealnameAuth> p = realnameAuthMapper.selectPage(new Page<>(page, size), qw);
-
-        List<Map<String, Object>> list = new ArrayList<>();
-        for (RealnameAuth a : p.getRecords()) {
-            User u = userMapper.selectById(a.getUserId());
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("authId", a.getAuthId());
-            m.put("userId", a.getUserId());
-            m.put("nickname", u == null ? "-" : u.getNickname());
-            m.put("avatarUrl", u == null ? null : u.getAvatarUrl());
-            m.put("phone", u == null ? "-" : u.getPhone());
-            m.put("studentNo", a.getStudentNo());
-            m.put("realName", a.getRealName());
-            m.put("cardImageUrl", a.getCardImageUrl());
-            m.put("status", a.getStatus());
-            m.put("rejectReason", a.getRejectReason());
-            m.put("createdAt", a.getCreatedAt());
-            list.add(m);
-        }
-        return new PageResult<>(list, p.getTotal(), page, size);
-    }
 
     @Transactional
     public void auditAuth(Long adminId, Long authId, Integer status, String reason) {
@@ -301,9 +284,83 @@ public class AdminService {
             m.put("buyerNickname", buyer == null ? "-" : buyer.getNickname());
             m.put("sellerNickname", seller == null ? "-" : seller.getNickname());
             m.put("amount", o.getAmount());
+            m.put("commissionAmount", o.getCommissionAmount());
+            m.put("sellerIncome", o.getSellerIncome());
             m.put("status", o.getStatus());
             m.put("statusText", OrderService.statusText(o.getStatus()));
             m.put("createdAt", o.getCreatedAt());
+            list.add(m);
+        }
+        return new PageResult<>(list, p.getTotal(), page, size);
+    }
+
+    // ------------------------------------------------------------------ 平台抽成
+
+    /** 平台抽成汇总：只统计已完成（已结算服务费）的订单 */
+    public Map<String, Object> commissionSummary() {
+        List<Order> doneOrders = orderMapper.selectList(
+                Wrappers.<Order>lambdaQuery().eq(Order::getStatus, OrderService.FINISHED));
+        BigDecimal gmv = doneOrders.stream()
+                .map(o -> o.getAmount() == null ? BigDecimal.ZERO : o.getAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal commissionTotal = doneOrders.stream()
+                .map(o -> o.getCommissionAmount() == null ? BigDecimal.ZERO : o.getCommissionAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal sellerIncomeTotal = doneOrders.stream()
+                .map(o -> o.getSellerIncome() == null ? BigDecimal.ZERO : o.getSellerIncome())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        LocalDateTime todayStart = LocalDate.now().atStartOfDay();
+        BigDecimal todayCommission = doneOrders.stream()
+                .filter(o -> o.getFinishedAt() != null && !o.getFinishedAt().isBefore(todayStart))
+                .map(o -> o.getCommissionAmount() == null ? BigDecimal.ZERO : o.getCommissionAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("commissionRate", commissionRate);
+        m.put("commissionTotal", commissionTotal);
+        m.put("gmv", gmv);
+        m.put("sellerIncomeTotal", sellerIncomeTotal);
+        m.put("settledOrders", doneOrders.size());
+        m.put("todayCommission", todayCommission);
+        return m;
+    }
+
+    /** 平台抽成明细：成交订单的成交额 / 服务费 / 卖家实收，可按订单号或物品名搜索 */
+    public PageResult<Map<String, Object>> commissions(String keyword, long page, long size) {
+        LambdaQueryWrapper<Order> qw = Wrappers.<Order>lambdaQuery()
+                .eq(Order::getStatus, OrderService.FINISHED)
+                .orderByDesc(Order::getFinishedAt);
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = keyword.trim();
+            List<Long> itemIds = itemMapper.selectList(Wrappers.<Item>lambdaQuery()
+                            .like(Item::getTitle, kw).select(Item::getItemId))
+                    .stream().map(Item::getItemId).toList();
+            qw.and(w -> {
+                w.like(Order::getOrderNo, kw);
+                if (!itemIds.isEmpty()) {
+                    w.or().in(Order::getItemId, itemIds);
+                }
+            });
+        }
+        Page<Order> p = orderMapper.selectPage(new Page<>(page, size), qw);
+
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Order o : p.getRecords()) {
+            Item it = itemMapper.selectById(o.getItemId());
+            User seller = userMapper.selectById(o.getSellerId());
+            User buyer = userMapper.selectById(o.getBuyerId());
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("orderId", o.getOrderId());
+            m.put("orderNo", o.getOrderNo());
+            m.put("itemTitle", it == null ? "-" : it.getTitle());
+            m.put("sellerNickname", seller == null ? "-" : seller.getNickname());
+            m.put("buyerNickname", buyer == null ? "-" : buyer.getNickname());
+            m.put("amount", o.getAmount());
+            m.put("commissionAmount", o.getCommissionAmount());
+            m.put("sellerIncome", o.getSellerIncome());
+            m.put("commissionRate", commissionRate);
+            m.put("finishedAt", o.getFinishedAt());
             list.add(m);
         }
         return new PageResult<>(list, p.getTotal(), page, size);
@@ -322,6 +379,8 @@ public class AdminService {
         if (a.getTitle() == null || a.getTitle().isBlank()) {
             throw BizException.param("标题不能为空");
         }
+        // 平台不再区分买家/卖家身份，公告统一面向全部用户
+        a.setScope("ALL");
         if (a.getAnnId() == null) {
             a.setPublisherId(adminId);
             a.setPublishAt(LocalDateTime.now());
@@ -397,49 +456,6 @@ public class AdminService {
                 .eq(com.campus.trade.entity.Category::getParentId, categoryId));
         if (children > 0) throw new BizException("请先删除子分类");
         categoryMapper.deleteById(categoryId);
-    }
-
-    // ------------------------------------------------------------------ 自提点维护（A05）
-
-    public List<Map<String, Object>> pickupPoints() {
-        return pickupPointMapper.selectList(Wrappers.<com.campus.trade.entity.PickupPoint>lambdaQuery()
-                        .orderByAsc(com.campus.trade.entity.PickupPoint::getPriority))
-                .stream().map(p -> {
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("pointId", p.getPointId());
-                    m.put("name", p.getName());
-                    m.put("building", p.getBuilding());
-                    m.put("longitude", p.getLongitude());
-                    m.put("latitude", p.getLatitude());
-                    m.put("openSlots", p.getOpenSlots());
-                    m.put("priority", p.getPriority());
-                    m.put("status", p.getStatus());
-                    return m;
-                }).collect(Collectors.toList());
-    }
-
-    @Transactional
-    public void savePickupPoint(com.campus.trade.entity.PickupPoint p) {
-        if (p.getName() == null || p.getName().isBlank()) throw BizException.param("点位名称不能为空");
-        if (p.getBuilding() == null || p.getBuilding().isBlank()) throw BizException.param("所在区域不能为空");
-        if (p.getPointId() == null) {
-            if (p.getLongitude() == null) p.setLongitude(new java.math.BigDecimal("113.396000"));
-            if (p.getLatitude() == null) p.setLatitude(new java.math.BigDecimal("23.056000"));
-            if (p.getOpenSlots() == null) p.setOpenSlots("10:00-20:00");
-            if (p.getPriority() == null) p.setPriority(99);
-            if (p.getStatus() == null) p.setStatus(1);
-            pickupPointMapper.insert(p);
-        } else {
-            pickupPointMapper.updateById(p);
-        }
-    }
-
-    @Transactional
-    public void deletePickupPoint(Long pointId) {
-        com.campus.trade.entity.PickupPoint p = pickupPointMapper.selectById(pointId);
-        if (p == null) throw BizException.notFound("自提点不存在");
-        p.setStatus(0);
-        pickupPointMapper.updateById(p);
     }
 
     // ------------------------------------------------------------------ 信用规则（A06）

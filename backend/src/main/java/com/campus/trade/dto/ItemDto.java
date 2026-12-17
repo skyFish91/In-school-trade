@@ -32,7 +32,18 @@ public class ItemDto {
             List<String> images,
 
             /** 标签名列表，可为空 */
-            List<String> tags
+            List<String> tags,
+
+            /** 是否支持租借 */
+            Boolean rentEnabled,
+
+            /** 日租金（元/天），开启租借时必填且大于 0 */
+            @DecimalMin(value = "0.01", message = "日租金必须大于 0")
+            BigDecimal rentPrice,
+
+            /** 租借押金（元），可不填视为 0 */
+            @DecimalMin(value = "0", message = "押金不能为负数")
+            BigDecimal depositAmount
     ) {}
 
     /** 卖家改物品状态：4 下架 / 2 重新上架 */

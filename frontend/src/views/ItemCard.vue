@@ -6,6 +6,9 @@
       <span v-if="item.status !== 2" class="status-badge" :class="statusClass">
         {{ statusText }}
       </span>
+      <span v-if="isRent" class="rent-badge">
+        <el-icon><Timer /></el-icon> 可租 ¥{{ formatPrice(item.rentPrice) }}/天
+      </span>
       <button class="fav" :class="{ on: item.favorited }" @click.stop="toggleFav">
         <el-icon><StarFilled v-if="item.favorited" /><Star v-else /></el-icon>
       </button>
@@ -28,7 +31,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Star, StarFilled, User } from '@element-plus/icons-vue'
+import { Star, StarFilled, User, Timer } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { api } from '../api'
 import { useUserStore } from '../stores/user'
@@ -39,6 +42,7 @@ const userStore = useUserStore()
 
 const condMap = { 1: '全新', 2: '九成新', 3: '八成新', 4: '七成新及以下' }
 const conditionText = computed(() => condMap[props.item.conditionLevel] || '')
+const isRent = computed(() => Number(props.item.rentEnabled) === 1)
 
 const statusMap = { 1: '待审核', 3: '已预定', 4: '已下架', 5: '已售出', 6: '审核未通过' }
 const statusText = computed(() => statusMap[props.item.status] || '')
@@ -145,6 +149,24 @@ async function toggleFav() {
 .status-badge.reserved { background: rgba(176, 141, 87, 0.92); }
 .status-badge.sold { background: rgba(43, 71, 68, 0.88); }
 .status-badge.rejected { background: rgba(168, 75, 68, 0.88); }
+
+.rent-badge {
+  position: absolute;
+  z-index: 1;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  letter-spacing: 0.2px;
+  color: #fffdf8;
+  font-weight: 600;
+  background: linear-gradient(135deg, #b98b3f, #a5762f);
+  box-shadow: 0 3px 10px rgba(120, 84, 30, 0.28);
+}
 
 .fav {
   position: absolute;
