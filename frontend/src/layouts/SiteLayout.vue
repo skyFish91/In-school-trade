@@ -39,7 +39,7 @@
             </el-badge>
           </router-link>
 
-          <el-button type="primary" @click="$router.push('/seller/publish')">发布闲置</el-button>
+          <el-button type="primary" @click="goPublish">发布闲置</el-button>
 
           <template v-if="userStore.isLogin">
             <el-dropdown @command="onCommand">
@@ -52,6 +52,7 @@
               </div>
               <template #dropdown>
                 <el-dropdown-menu>
+                  <el-dropdown-item v-if="userStore.isGraduated" disabled>已毕业 · 仅浏览模式</el-dropdown-item>
                   <el-dropdown-item command="profile">个人中心</el-dropdown-item>
                   <el-dropdown-item command="chat">我的消息</el-dropdown-item>
                   <el-dropdown-item command="orders">我的订单</el-dropdown-item>
@@ -101,7 +102,7 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search, ArrowDown, Bell } from '@element-plus/icons-vue'
-import { ElMessageBox } from 'element-plus'
+import { ElMessageBox, ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
 import { api } from '../api'
 import { connectWs, disconnectWs } from '../utils/ws'
@@ -115,6 +116,14 @@ let pollTimer = null
 
 function doSearch() {
   router.push({ path: '/', query: keyword.value ? { keyword: keyword.value } : {} })
+}
+
+function goPublish() {
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法发布闲置')
+    return
+  }
+  router.push('/seller/publish')
 }
 
 async function refreshUnread() {

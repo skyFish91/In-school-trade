@@ -343,6 +343,10 @@ function appendMsg(m) {
 }
 
 async function submitQuote() {
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法参与议价')
+    return
+  }
   if (!quotePrice.value || quotePrice.value <= 0) {
     ElMessage.warning('请输入报价金额')
     return
@@ -353,6 +357,10 @@ async function submitQuote() {
 }
 
 async function respond(m, action) {
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法参与议价')
+    return
+  }
   const b = bargainOf(m)
   if (action === 'reject') {
     await ElMessageBox.confirm('确认拒绝这个报价？', '提示', { type: 'warning' })
@@ -369,6 +377,10 @@ function openCounter(m) {
 }
 
 async function submitCounter() {
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法参与议价')
+    return
+  }
   await api.respondBargain(counterTarget.value.bargainId, {
     action: 'counter',
     price: counterPrice.value

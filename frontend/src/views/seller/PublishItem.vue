@@ -303,6 +303,11 @@ function showAuditResult(audit) {
 }
 
 onMounted(async () => {
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法发布闲置')
+    router.replace('/')
+    return
+  }
   const res = await api.categories()
   categories.value = res.data
 

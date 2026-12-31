@@ -12,4 +12,6 @@ public class LoginVO {
     private String avatarUrl;
     private Integer authStatus;
     private Integer creditScore;
+    /** 是否已毕业（已毕业账号仅可浏览，不能发布或交易） */
+    private Boolean graduated;
 }

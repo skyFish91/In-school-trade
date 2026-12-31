@@ -3,6 +3,7 @@ package com.campus.trade.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campus.trade.common.BizException;
 import com.campus.trade.common.PageResult;
+import com.campus.trade.common.StudentLifecycle;
 import com.campus.trade.entity.*;
 import com.campus.trade.mapper.*;
 import com.campus.trade.ws.WsHub;
@@ -33,6 +34,7 @@ public class ChatService {
     private final BargainMapper bargainMapper;
     private final NotificationService notificationService;
     private final WsHub wsHub;
+    private final StudentLifecycle studentLifecycle;
 
     // ------------------------------------------------------------ 会话
 
@@ -283,6 +285,8 @@ public class ChatService {
     @Transactional
     public Map<String, Object> quote(Long sid, Long uid, java.math.BigDecimal price) {
         ChatSession s = mustGet(sid, uid);
+        // 已毕业学生账号仅可浏览，不能发起报价
+        studentLifecycle.assertCanTrade(userMapper.selectById(uid), "发起议价");
         if (price == null || price.signum() <= 0) {
             throw BizException.param("报价必须大于 0");
         }
@@ -316,6 +320,8 @@ public class ChatService {
         if (b.getStatus() != 0) {
             throw new BizException("该报价已处理（" + bargainStatusText(b.getStatus()) + "）");
         }
+        // 已毕业学生账号仅可浏览，不能回应报价
+        studentLifecycle.assertCanTrade(userMapper.selectById(uid), "回应议价");
         if (b.getProposerId().equals(uid)) {
             throw BizException.param("不能回应自己发起的报价");
         }

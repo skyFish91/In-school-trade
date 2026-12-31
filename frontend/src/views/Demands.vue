@@ -164,6 +164,10 @@ function openPublish() {
     location.hash = '#/login'
     return
   }
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法发布求购')
+    return
+  }
   form.value = { title: '', categoryId: null, budgetMin: 0, budgetMax: 0, description: '' }
   publishVisible.value = true
 }
@@ -194,6 +198,10 @@ async function close(d) {
 async function openRespond(d) {
   if (!userStore.isLogin) {
     location.hash = '#/login'
+    return
+  }
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法应答求购')
     return
   }
   respondTarget.value = d

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.trade.common.BizException;
 import com.campus.trade.common.PageResult;
+import com.campus.trade.common.StudentLifecycle;
 import com.campus.trade.dto.OrderDto;
 import com.campus.trade.entity.*;
 import com.campus.trade.mapper.*;
@@ -61,6 +62,7 @@ public class OrderService {
     private final NotificationService notificationService;
     private final CreditService creditService;
     private final WalletService walletService;
+    private final StudentLifecycle studentLifecycle;
 
     @Value("${campus.pickup.code-expire-hours:72}")
     private long codeExpireHours;
@@ -112,6 +114,8 @@ public class OrderService {
         }
         // 信用分受限（< 60）时禁止下单购买
         creditService.assertNotRestricted(buyer, "下单购买");
+        // 已毕业学生账号仅可浏览，不能下单购买
+        studentLifecycle.assertCanTrade(buyer, "下单购买");
 
         // 同一买家对同一物品存在未完结订单时不允许重复下单
         Long dup = orderMapper.selectCount(Wrappers.<Order>lambdaQuery()
@@ -231,6 +235,8 @@ public class OrderService {
         }
         // 信用分受限（< 60）时禁止下单租借
         creditService.assertNotRestricted(buyer, "下单租借");
+        // 已毕业学生账号仅可浏览，不能下单租借
+        studentLifecycle.assertCanTrade(buyer, "下单租借");
         Long dup = orderMapper.selectCount(Wrappers.<Order>lambdaQuery()
                 .eq(Order::getItemId, item.getItemId())
                 .eq(Order::getBuyerId, buyerId)
@@ -441,7 +447,11 @@ public class OrderService {
             throw BizException.param("只能用自己的物品参与换物");
         }
         // 信用分受限（< 60）时禁止换物成交
-        creditService.assertNotRestricted(userMapper.selectById(buyerId), "发起换物");
+        User initiator = userMapper.selectById(buyerId);
+        creditService.assertNotRestricted(initiator, "发起换物");
+        // 已毕业学生账号仅可浏览，不能发起或参与换物
+        studentLifecycle.assertCanTrade(initiator, "发起换物");
+        studentLifecycle.assertCanTrade(userMapper.selectById(want.getSellerId()), "参与换物");
         if (want.getStatus() != ItemService.ON_SALE || give.getStatus() != ItemService.ON_SALE) {
             throw new BizException("换物物品当前不在售，无法成交");
         }

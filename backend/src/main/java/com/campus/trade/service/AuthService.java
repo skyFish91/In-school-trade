@@ -2,6 +2,7 @@ package com.campus.trade.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campus.trade.common.BizException;
+import com.campus.trade.common.StudentLifecycle;
 import com.campus.trade.dto.AuthDto;
 import com.campus.trade.entity.RealnameAuth;
 import com.campus.trade.entity.User;
@@ -26,6 +27,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final AiReviewService aiReviewService;
+    private final StudentLifecycle studentLifecycle;
 
     @Transactional
     public LoginVO register(AuthDto.RegisterReq req) {
@@ -110,6 +112,7 @@ public class AuthService {
         vo.setAvatarUrl(u.getAvatarUrl());
         vo.setAuthStatus(u.getAuthStatus());
         vo.setCreditScore(u.getCreditScore());
+        vo.setGraduated(studentLifecycle.isGraduated(u));
         return vo;
     }
 
@@ -119,6 +122,7 @@ public class AuthService {
             throw BizException.notFound("用户不存在");
         }
         u.setPasswordHash(null);
+        u.setGraduated(studentLifecycle.isGraduated(u));
         return u;
     }
 

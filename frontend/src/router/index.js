@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { ElMessage } from 'element-plus'
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('../views/Login.vue'), meta: { plain: true } },
@@ -15,8 +16,8 @@ const routes = [
       { path: 'favorites', name: 'favorites', component: () => import('../views/Favorites.vue'), meta: { auth: true } },
       { path: 'profile', name: 'profile', component: () => import('../views/Profile.vue'), meta: { auth: true } },
       { path: 'seller/items', name: 'myItems', component: () => import('../views/seller/MyItems.vue'), meta: { auth: true } },
-      { path: 'seller/publish', name: 'publish', component: () => import('../views/seller/PublishItem.vue'), meta: { auth: true } },
-      { path: 'seller/edit/:id', name: 'editItem', component: () => import('../views/seller/PublishItem.vue'), meta: { auth: true } },
+      { path: 'seller/publish', name: 'publish', component: () => import('../views/seller/PublishItem.vue'), meta: { auth: true, forbidGraduated: true } },
+      { path: 'seller/edit/:id', name: 'editItem', component: () => import('../views/seller/PublishItem.vue'), meta: { auth: true, forbidGraduated: true } },
       { path: 'chat', name: 'chat', component: () => import('../views/Chat.vue'), meta: { auth: true } },
       { path: 'chat/:id', name: 'chatSession', component: () => import('../views/Chat.vue'), meta: { auth: true } },
       { path: 'notifications', name: 'notifications', component: () => import('../views/Notifications.vue'), meta: { auth: true } },
@@ -67,6 +68,10 @@ router.beforeEach((to) => {
   if (to.meta.admin) {
     if (!token) return { path: '/login', query: { redirect: to.fullPath } }
     if (user?.role !== 9) return { path: '/' }
+  }
+  if (to.meta.forbidGraduated && user?.graduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法发布或编辑闲置')
+    return { path: '/' }
   }
   return true
 })

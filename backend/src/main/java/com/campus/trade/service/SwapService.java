@@ -2,6 +2,7 @@ package com.campus.trade.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campus.trade.common.BizException;
+import com.campus.trade.common.StudentLifecycle;
 import com.campus.trade.entity.*;
 import com.campus.trade.mapper.*;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class SwapService {
     private final OrderService orderService;
     private final NotificationService notificationService;
     private final CreditService creditService;
+    private final StudentLifecycle studentLifecycle;
 
     @Transactional
     public Map<String, Object> create(Long uid, Long wantItemId, Long giveItemId, BigDecimal priceDiff, String remark) {
@@ -36,7 +38,10 @@ public class SwapService {
         if (want == null) throw BizException.notFound("想换的物品不存在");
         if (give == null) throw BizException.notFound("用于交换的物品不存在");
         // 信用分受限（< 60）时禁止发起换物
-        creditService.assertNotRestricted(userMapper.selectById(uid), "发起换物");
+        User initiator = userMapper.selectById(uid);
+        creditService.assertNotRestricted(initiator, "发起换物");
+        // 已毕业学生账号仅可浏览，不能发起换物
+        studentLifecycle.assertCanTrade(initiator, "发起换物");
         if (!give.getSellerId().equals(uid)) throw BizException.param("只能用自己的物品参与交换");
         if (want.getSellerId().equals(uid)) throw BizException.param("不能与自己换物");
         if (want.getStatus() != ItemService.ON_SALE) throw new BizException("想换的物品已不在售");
@@ -101,6 +106,8 @@ public class SwapService {
         if (want == null) throw BizException.notFound("物品不存在");
         if (!want.getSellerId().equals(uid)) throw BizException.forbidden("只有物品所有者可以回应换物请求");
         if (s.getStatus() != 0) throw new BizException("该请求已处理");
+        // 已毕业学生账号仅可浏览，不能回应换物请求
+        studentLifecycle.assertCanTrade(userMapper.selectById(uid), "回应换物请求");
 
         switch (action == null ? "" : action) {
             case "accept" -> {

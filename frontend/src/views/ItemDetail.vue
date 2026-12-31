@@ -108,6 +108,14 @@
             <el-button @click="$router.push('/seller/items')">管理我的物品</el-button>
           </template>
           <template v-else>
+            <el-alert
+              v-if="userStore.isGraduated"
+              type="warning"
+              :closable="false"
+              show-icon
+              title="你已毕业，账号仅支持浏览，无法预定、租借或换物"
+              class="own-tip"
+            />
             <el-button
               size="large"
               class="buy-btn"
@@ -462,6 +470,10 @@ function openOrder() {
     router.push({ path: '/login', query: { redirect: route.fullPath } })
     return
   }
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法预定购买')
+    return
+  }
   if (userStore.user?.authStatus !== 2) {
     ElMessageBox.confirm('预定前需完成实名认证，是否现在去认证？', '需要实名认证', {
       confirmButtonText: '去认证',
@@ -503,6 +515,10 @@ async function submitOrder() {
 function openRent() {
   if (!userStore.isLogin) {
     router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法租借')
     return
   }
   if (userStore.user?.authStatus !== 2) {
@@ -557,6 +573,10 @@ async function openChat() {
 async function openSwap() {
   if (!userStore.isLogin) {
     router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (userStore.isGraduated) {
+    ElMessage.warning('你已毕业，账号仅支持浏览，无法参与换物')
     return
   }
   const res = await api.swapCandidates(item.value.itemId)

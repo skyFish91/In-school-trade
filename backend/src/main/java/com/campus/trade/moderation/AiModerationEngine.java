@@ -35,6 +35,7 @@ public class AiModerationEngine {
 
     private final LlmModerationClient llm;
     private final CardOcrClient ocrClient;
+    private final VisionModerationClient vision;
 
     // ------------------------------------------------------------------ 物品合规审核
 
@@ -107,6 +108,8 @@ public class AiModerationEngine {
 
     private void inspectItemImages(List<String> images, ModerationResult r) {
         int idx = 0;
+        Map<String, VisionModerationClient.Detection> weaponBest = new LinkedHashMap<>();
+        Map<String, Integer> weaponIdx = new LinkedHashMap<>();
         for (String url : images) {
             idx++;
             if (url == null || url.isBlank()) continue;
@@ -138,6 +141,30 @@ public class AiModerationEngine {
             }
             if (isNearBlank(img)) {
                 r.addHit("C12", "图片近似空白", "LOW", "第 " + idx + " 张图片近似纯色/空白，缺少有效内容");
+            }
+            // 本地视觉模型：识别图片中的刀具 / 枪械等违禁品（离线 ONNX，不联网）
+            if (vision != null && vision.enabled()) {
+                for (VisionModerationClient.Detection d : vision.detect(f)) {
+                    VisionModerationClient.Detection old = weaponBest.get(d.label());
+                    if (old == null || d.confidence() > old.confidence()) {
+                        weaponBest.put(d.label(), d);
+                        weaponIdx.put(d.label(), idx);
+                    }
+                }
+            }
+        }
+        for (Map.Entry<String, VisionModerationClient.Detection> e : weaponBest.entrySet()) {
+            VisionModerationClient.Detection d = e.getValue();
+            int imageIdx = weaponIdx.getOrDefault(e.getKey(), 0);
+            String conf = Math.round(d.confidence() * 100) + "%（置信度 " + String.format("%.2f", d.confidence()) + "）";
+            if ("gun".equals(d.label())) {
+                r.addHit("C21", "图片疑似枪械", "HIGH",
+                        "第 " + imageIdx + " 张图片检测到枪械，" + conf + "，属于违禁品");
+            } else if ("knife".equals(d.label())) {
+                boolean high = d.confidence() >= vision.rejectConfidence();
+                r.addHit("C20", "图片疑似刀具", high ? "HIGH" : "MID",
+                        "第 " + imageIdx + " 张图片检测到刀具，" + conf
+                                + (high ? "，达到自动驳回阈值" : "，建议人工复核确认是否属于管制刀具"));
             }
         }
     }

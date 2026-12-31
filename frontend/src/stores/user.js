@@ -8,6 +8,7 @@ export const useUserStore = defineStore('user', () => {
 
   const isLogin = computed(() => !!token.value)
   const isAdmin = computed(() => user.value?.role === 9)
+  const isGraduated = computed(() => !!user.value?.graduated)
   const nickname = computed(() => user.value?.nickname || '')
 
   function persist(t, u) {
@@ -41,7 +42,8 @@ export const useUserStore = defineStore('user', () => {
       role: res.data.role,
       avatarUrl: res.data.avatarUrl,
       authStatus: res.data.authStatus,
-      creditScore: res.data.creditScore
+      creditScore: res.data.creditScore,
+      graduated: !!res.data.graduated
     }
     user.value = u
     localStorage.setItem('ct_user', JSON.stringify(u))
@@ -55,5 +57,5 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('ct_user')
   }
 
-  return { token, user, isLogin, isAdmin, nickname, login, register, refresh, logout }
+  return { token, user, isLogin, isAdmin, isGraduated, nickname, login, register, refresh, logout }
 })

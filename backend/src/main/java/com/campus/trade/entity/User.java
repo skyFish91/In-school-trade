@@ -1,6 +1,7 @@
 package com.campus.trade.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -55,5 +56,9 @@ public class User {
 
     /** 最后修改时间 */
     private LocalDateTime updatedAt;
+
+    /** 是否已毕业（按学号推导，非数据库字段；已毕业账号仅可浏览） */
+    @TableField(exist = false)
+    private Boolean graduated;
 
 }

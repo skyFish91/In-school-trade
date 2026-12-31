@@ -3,6 +3,7 @@ package com.campus.trade.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campus.trade.common.BizException;
 import com.campus.trade.common.PageResult;
+import com.campus.trade.common.StudentLifecycle;
 import com.campus.trade.entity.Demand;
 import com.campus.trade.entity.Item;
 import com.campus.trade.entity.User;
@@ -32,6 +33,7 @@ public class DemandService {
     private final ItemMapper itemMapper;
     private final NotificationService notificationService;
     private final CreditService creditService;
+    private final StudentLifecycle studentLifecycle;
 
     @Transactional
     public Map<String, Object> create(Long uid, Map<String, Object> body) {
@@ -43,7 +45,10 @@ public class DemandService {
             throw BizException.param("预算下限不能大于上限");
         }
         // 信用分受限（< 60）时禁止发布求购
-        creditService.assertNotRestricted(userMapper.selectById(uid), "发布求购");
+        User creator = userMapper.selectById(uid);
+        creditService.assertNotRestricted(creator, "发布求购");
+        // 已毕业学生账号仅可浏览，不能发布求购
+        studentLifecycle.assertCanTrade(creator, "发布求购");
         Demand d = new Demand();
         d.setBuyerId(uid);
         d.setCategoryId(body.get("categoryId") == null ? null : Long.valueOf(str(body.get("categoryId"))));
@@ -95,6 +100,8 @@ public class DemandService {
         Item it = itemMapper.selectById(itemId);
         if (it == null) throw BizException.notFound("物品不存在");
         if (!it.getSellerId().equals(uid)) throw BizException.param("只能推荐自己的物品");
+        // 已毕业学生账号仅可浏览，不能应答求购
+        studentLifecycle.assertCanTrade(userMapper.selectById(uid), "应答求购");
         notificationService.send(d.getBuyerId(), "SYSTEM", "有人回应了你的求购",
                 "「" + d.getTitle() + "」：同学推荐了「" + it.getTitle() + "」¥" + it.getPrice()
                         + (message == null ? "" : "，" + message), "/item/" + itemId);

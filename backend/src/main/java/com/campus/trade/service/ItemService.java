@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.trade.common.BizException;
 import com.campus.trade.common.PageResult;
+import com.campus.trade.common.StudentLifecycle;
 import com.campus.trade.dto.ItemDto;
 import com.campus.trade.entity.*;
 import com.campus.trade.mapper.*;
@@ -40,6 +41,7 @@ public class ItemService {
     private final ChatSessionMapper chatSessionMapper;
     private final AiReviewService aiReviewService;
     private final CreditService creditService;
+    private final StudentLifecycle studentLifecycle;
 
     // ------------------------------------------------------------------ 发布
 
@@ -58,6 +60,8 @@ public class ItemService {
         }
         // 信用分受限（< 60）时禁止发布
         creditService.assertNotRestricted(seller, "发布闲置物品");
+        // 已毕业学生账号仅可浏览，不能发布闲置
+        studentLifecycle.assertCanTrade(seller, "发布闲置物品");
 
         Category cat = categoryMapper.selectById(req.categoryId());
         if (cat == null || (cat.getEnabled() != null && cat.getEnabled() == 0)) {
@@ -93,6 +97,7 @@ public class ItemService {
         Item item = mustOwn(userId, itemId);
         // 编辑后会重新进入审核上架，受限用户同样不允许
         creditService.assertNotRestricted(userMapper.selectById(userId), "编辑并重新上架闲置物品");
+        studentLifecycle.assertCanTrade(userMapper.selectById(userId), "编辑并重新上架闲置物品");
         if (item.getStatus() == SOLD || item.getStatus() == RESERVED || item.getStatus() == RENTED) {
             throw new BizException("已售出、已预定或租借中的物品不可编辑");
         }
@@ -387,6 +392,8 @@ public class ItemService {
             }
             // 信用分受限（< 60）时禁止重新上架
             creditService.assertNotRestricted(userMapper.selectById(userId), "重新上架闲置物品");
+            // 已毕业学生账号仅可浏览，不能重新上架
+            studentLifecycle.assertCanTrade(userMapper.selectById(userId), "重新上架闲置物品");
             item.setStatus(PENDING);
         }
         item.setUpdatedAt(LocalDateTime.now());

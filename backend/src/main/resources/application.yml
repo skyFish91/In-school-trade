@@ -40,11 +40,26 @@ campus:
     expire-hours: 72
   pickup:
     code-expire-hours: 72
+  # 学籍与毕业限制：学号第 3-4 位是入学年份后两位（如 3224003077 → 2024 年入学），四年制；
+  # 从毕业年份的 7 月 1 日起视为已毕业，账号只能浏览、不能再发布或交易
+  student:
+    years: 4
+    graduation-month: 7
+    graduation-day: 1
   # 平台抽成：订单完成时按 成交金额 × rate 收取平台服务费，卖家实收 = 成交金额 - 服务费
   commission:
     rate: 0.05
-  # AI 审核：默认走本地规则 + 图像特征引擎；配置大模型后可开启增强（仅用于加严）
+  # AI 审核：本地规则 + 图像特征 + 本地视觉目标检测；配置大模型后可开启文本增强（仅用于加严）
   ai:
+    # 本地离线视觉审核（ONNX Runtime + YOLO 权重，识别图片中的刀具 / 枪械）
+    vision:
+      enabled: true
+      # 留空使用 jar 内置模型 models/weapon-yolo11n.onnx；也可填外部 onnx 路径
+      model: ""
+      # 低于该置信度不算命中；[confidence, reject-confidence) 转人工复核
+      confidence: 0.70
+      # 达到该置信度直接驳回（HIGH）
+      reject-confidence: 0.85
     llm:
       enabled: false
       base-url: https://api.deepseek.com/v1

@@ -80,6 +80,21 @@
       <optional>true</optional>
     </dependency>
 
+    <!-- 让 ImageIO 支持读取 WebP（用户常上传/粘贴 WebP 图片，JDK 默认不支持，
+         否则 AI 审核会误报「图片无法解析」并固定扣 15 风险分） -->
+    <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-webp</artifactId>
+      <version>3.10.1</version>
+    </dependency>
+
+    <!-- 本地离线视觉审核：ONNX Runtime 在 JVM 内直接运行 YOLO 检测模型（刀具/枪械等） -->
+    <dependency>
+      <groupId>com.microsoft.onnxruntime</groupId>
+      <artifactId>onnxruntime</artifactId>
+      <version>1.20.0</version>
+    </dependency>
+
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
